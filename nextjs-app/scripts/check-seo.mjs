@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { findListingProject, projectDisplayName } from '../lib/project-listings.mjs';
 import {
   slugify,
   extractObjectId,
@@ -63,6 +64,23 @@ test('catalogue indexing requires published content or inventory', () => {
   assert.equal(canIndexSubArea({ ...emptySubArea, mapImage: '/sector-map.jpg' }), true);
   assert.equal(canIndexSociety({ name: 'Upcoming project', description: ' ' }), false);
   assert.equal(canIndexSociety({ primaryDisplayImage: '/project-photo.jpg' }), true);
+});
+
+test('project links match complete location names and reject adjacent or ambiguous projects', () => {
+  const society = { name: 'GYC Aerocity Commercial Plots' };
+  const subArea = { title: 'Gaur Yamuna City', societies: [society] };
+  const area = { key: 'yamuna-expressway', subAreas: [subArea] };
+  const listing = (location) => ({ areaKey: area.key, location });
+  assert.equal(projectDisplayName(society, subArea), 'Aerocity Commercial Plots');
+  for (const name of ['Aerocity commercial plot - Gaur', 'Gaur Aerocity Commercial Plot', 'Aerocity Commercial Plot']) {
+    assert.equal(findListingProject(area, listing(name))?.society, society);
+  }
+  for (const name of ['Gaur Aerocity Commercial Plot Phase 2', 'Aerocity Studio Apartment', 'Aerocity']) {
+    assert.equal(findListingProject(area, listing(name)), null);
+  }
+  assert.equal(findListingProject(area, { areaKey: 'noida', location: 'Aerocity Commercial Plot' }), null);
+  area.subAreas.push({ title: 'Other Township', societies: [{ name: 'Aerocity Commercial Plot' }] });
+  assert.equal(findListingProject(area, listing('Aerocity Commercial Plot')), null);
 });
 
 test('parseInrPrice handles Indian Lakh and Crore formats accurately', () => {

@@ -220,7 +220,7 @@
 .public-pages .neighbourhood-card-amenities { list-style: none; padding: 0; margin: 12px 0 4px; display: flex; flex-wrap: wrap; gap: 6px; }
 .public-pages .neighbourhood-card-amenities li { padding: 4px 9px; border: 1px solid var(--line); border-radius: 6px; font-size: 11px; color: var(--muted); }
 .public-pages .neighbourhood-dialog-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
-.public-pages .property-sidebar .contact-actions { display: flex; flex-direction: column; gap: 10px; }
+.public-pages .property-sidebar .contact-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
 .public-pages .property-sidebar .btn-outline.contact-btn-secondary { width: 100%; }
 .public-pages .contact-page a.contact-item { text-decoration: none; }
 
@@ -231,6 +231,9 @@
 .public-pages .society-detail-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin-top: 16px; }
 .public-pages .society-detail-photos img { display: block; width: 100%; height: clamp(240px, 36vw, 420px); object-fit: contain; border-radius: 14px; background: var(--surface-soft); }
 .public-pages .society-detail-map { display: block; margin-top: 16px; }
+.public-pages .project-listings { margin-top: 18px; }
+.public-pages .project-listings .catalogue-image img { object-fit: contain; }
+.public-pages .project-listings h3 { margin-top: 12px; }
 @media (max-width: 767px) {
   .public-pages .society-detail { grid-template-columns: 1fr; }
 }

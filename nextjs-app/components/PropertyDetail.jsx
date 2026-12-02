@@ -7,7 +7,7 @@ import { contentImageUrl } from '@/lib/image-url.mjs';
 import { buildWhatsAppUrl } from '@/lib/seo';
 import './PropertyDetail.css';
 
-const PropertyDetail = ({ property, areaName, areaUrl }) => {
+const PropertyDetail = ({ property, areaName, areaUrl, project }) => {
   const router = useRouter();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [failedImages, setFailedImages] = useState({});
@@ -60,6 +60,12 @@ const PropertyDetail = ({ property, areaName, areaUrl }) => {
               <Link href={areaUrl}>{areaName}</Link>
             </>
           )}
+          {project && (
+            <>
+              <span aria-hidden="true">/</span>
+              <Link href={project.href}>{project.name}</Link>
+            </>
+          )}
           <span aria-hidden="true">/</span>
           <span aria-current="page">{property.title}</span>
         </nav>
@@ -106,7 +112,7 @@ const PropertyDetail = ({ property, areaName, areaUrl }) => {
           {property.images && property.images.length > 0 ? (
             <>
               <div className="main-image-container">
-                {failedImages[currentImageUrl] ? <div className="image-empty">Image unavailable</div> : <img
+                {failedImages[currentImageUrl] ? <div className="image-empty" data-nosnippet="">Image unavailable</div> : <img
                   src={contentImageUrl(currentImageUrl, 1600)}
                   decoding="async"
                   fetchPriority="high"
@@ -168,7 +174,7 @@ const PropertyDetail = ({ property, areaName, areaUrl }) => {
               )}
             </>
           ) : (
-            <div className="no-images">
+            <div className="no-images" data-nosnippet="">
               <BrandIcon className="fas fa-image" />
               <p>No images available for this property</p>
             </div>
@@ -224,6 +230,12 @@ const PropertyDetail = ({ property, areaName, areaUrl }) => {
               <div className="detail-section">
                 <h2>Description</h2>
                 <p className="property-description">{property.description}</p>
+              </div>
+            )}
+            {project && (
+              <div className="detail-section">
+                <h2>About the project</h2>
+                <Link className="seo-chip-link" href={project.href}>Explore {project.name} and compare listings</Link>
               </div>
             )}
 

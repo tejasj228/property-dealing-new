@@ -2,7 +2,7 @@ import { connection } from 'next/server';
 import { getPublicAreas, getPublicProperties } from '@/lib/catalogue-data';
 import {
   absoluteUrl, areaPath, canIndexArea, canIndexSociety, canIndexSubArea,
-  propertyPath, societyPath, subAreaPath,
+  officePath, propertyPath, SITE_INFO, societyPath, subAreaPath,
 } from '@/lib/seo';
 
 function escapeXml(value) {
@@ -31,6 +31,7 @@ export default async function sitemap() {
   ]);
 
   const routes = ['/', '/properties', '/contact'].map((path) => entry(path));
+  routes.push(...SITE_INFO.offices.map((office) => entry(officePath(office))));
   const populatedAreas = new Set(properties.map((property) => property.areaKey));
 
   for (const area of Object.values(areas)) {

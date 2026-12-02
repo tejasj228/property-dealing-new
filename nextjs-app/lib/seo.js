@@ -9,6 +9,7 @@ export const SITE_INFO = {
   primaryPhoneHref: '+919811186086',
   whatsappNumber: '919811186086',
   phones: ['+91-9811186086', '+91-9811186083', '0120-3244364'],
+  visitingHours: 'Tuesday to Sunday, 10:00 AM to 7:00 PM',
   instagramUrl: 'https://www.instagram.com/pawan.buildhome',
   serviceAreas: [
     'Noida',
@@ -24,6 +25,8 @@ export const SITE_INFO = {
   offices: [
     {
       id: 'noida-office',
+      slug: 'noida-sector-76',
+      location: 'Sector 76, Noida',
       name: 'Pawan Buildhome — Noida Office',
       shortName: 'Noida Office',
       streetAddress: 'Shop No.1, SKYTECH MATROTT, Market, Aditya Celebrity Homes, Sector 76',
@@ -36,6 +39,8 @@ export const SITE_INFO = {
     },
     {
       id: 'greater-noida-office',
+      slug: 'gaur-yamuna-city-sector-19',
+      location: 'Gaur Yamuna City, Sector 19',
       name: 'Pawan Buildhome — Greater Noida & Yamuna Expressway Office',
       shortName: 'Greater Noida Office',
       streetAddress: 'GF 90 & 96 Gaur Runway Suites, Gaur Yamuna City Sec-19, Yamuna Expressway',
@@ -147,6 +152,10 @@ export function areaPath(key) {
   return `/listings/${encodeURIComponent(key)}`;
 }
 
+export function officePath(office) {
+  return `/contact/${office.slug}`;
+}
+
 export function subAreaPath(key, subArea) {
   return `/societies/${encodeURIComponent(key)}/${namedIdSegment(subArea.title, subArea.id)}`;
 }
@@ -254,7 +263,7 @@ export function buildOrganizationSchema() {
     '@type': 'RealEstateAgent',
     '@id': `${siteUrl}/#${office.id}`,
     name: office.name,
-    url: siteUrl,
+    url: absoluteUrl(officePath(office)),
     image: `${siteUrl}/opengraph-image`,
     telephone: SITE_INFO.primaryPhone,
     email: SITE_INFO.email,

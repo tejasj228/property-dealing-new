@@ -2,7 +2,9 @@
 import CustomSelect from './CustomSelect';
 import BrandIcon from './BrandIcon';
 import React, { useState } from 'react';
+import Link from 'next/link';
 import useAreas from '@/hooks/useAreas';
+import { officePath, SITE_INFO } from '@/lib/seo';
 import './Contact.css';
 import ContactOffice from './ContactOffice';
 
@@ -133,24 +135,17 @@ const Contact = () => {
       href: 'tel:+919811186086',
       external: false,
     },
-    {
+    ...SITE_INFO.offices.map((office) => ({
       icon: 'fas fa-map-marker-alt',
-      title: 'Office 1 — Noida',
-      content: 'Shop No.1, SKYTECH MATROTT, Market,\nSkytech Matrott, Aditya Celebrity Homes,\nSector 76, Noida, Uttar Pradesh 201316',
-      href: 'https://maps.app.goo.gl/F4oyJaHCwG5fEHzn8?g_st=iw',
+      title: office.shortName,
+      content: `${office.streetAddress}\n${office.addressLocality}, ${office.addressRegion} ${office.postalCode}`,
+      href: office.mapsUrl,
       external: true,
-    },
-    {
-      icon: 'fas fa-map-marker-alt',
-      title: 'Office 2 — Greater Noida',
-      content: 'GF 90 & 96 Gaur Runway Suites,\nGaur Yamuna City Sec-19,\nYamuna Expressway, Greater Noida - 203201',
-      href: 'https://maps.google.com/?q=28.306482,77.558189',
-      external: true,
-    },
+    })),
     {
       icon: 'fas fa-clock',
       title: 'Working Hours',
-      content: 'Tuesday to Sunday\n10:00 AM - 7:00 PM',
+      content: SITE_INFO.visitingHours,
       href: null,
       external: false,
     },
@@ -233,6 +228,11 @@ const Contact = () => {
                 )
               ))}
             </div>
+            <nav className="seo-chip-links" aria-label="Office details">
+              {SITE_INFO.offices.map((office) => (
+                <Link key={office.id} href={officePath(office)} className="seo-chip-link">{office.shortName} details</Link>
+              ))}
+            </nav>
           </div>
 
           <div className="contact-form" id="contact-enquiry">
