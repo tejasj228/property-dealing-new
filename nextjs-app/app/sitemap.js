@@ -1,5 +1,6 @@
 import { connection } from 'next/server';
 import { getPublicAreas, getPublicProperties } from '@/lib/catalogue-data';
+import { getProjectGuide } from '@/lib/project-guides.mjs';
 import {
   absoluteUrl, areaPath, canIndexArea, canIndexSociety, canIndexSubArea,
   officePath, propertyPath, SITE_INFO, societyPath, subAreaPath,
@@ -47,9 +48,11 @@ export default async function sitemap() {
       }
 
       for (const society of subArea.societies) {
-        if (canIndexSociety(society)) {
+        const guide = getProjectGuide(area.key, subArea.id, society.id);
+        if (guide || canIndexSociety(society)) {
           routes.push(entry(societyPath(area.key, subArea, society), {
             images: [society.primaryDisplayImage, society.mapImage, ...society.images],
+            lastModified: guide?.updatedAt,
           }));
         }
       }

@@ -234,7 +234,23 @@
 .public-pages .project-listings { margin-top: 18px; }
 .public-pages .project-listings .catalogue-image img { object-fit: contain; }
 .public-pages .project-listings h3 { margin-top: 12px; }
+.public-pages .project-compare-link { margin-top: 16px; }
+.public-pages .project-comparison { scroll-margin-top: 105px; }
+.public-pages .project-comparison table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+.public-pages .project-comparison :is(th, td) { padding: 11px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+.public-pages .project-comparison thead th { color: var(--muted); font-weight: 600; }
+.public-pages .project-comparison tbody th { font-weight: 600; }
+.public-pages .project-comparison tbody a { display: inline-flex; gap: 10px; align-items: center; color: var(--ink); text-underline-offset: 3px; }
+.public-pages .project-comparison tbody a:hover { color: var(--accent); }
+.public-pages .project-comparison img { flex-shrink: 0; object-fit: cover; border-radius: 6px; }
+.public-pages .project-visit-guide ol { padding-left: 1.5rem; margin: 18px 0; }
+.public-pages .project-visit-guide li { padding: 8px 0 8px 4px; }
+.public-pages .project-visit-guide .seo-chip-links { margin-top: 16px; }
 @media (max-width: 767px) {
   .public-pages .society-detail { grid-template-columns: 1fr; }
+  .public-pages .project-comparison table { font-size: 12px; }
+  .public-pages .project-comparison :is(th, td) { padding: 9px 6px; }
+  .public-pages .project-comparison tbody a { gap: 6px; }
+  .public-pages .project-comparison img { width: 34px; height: 30px; }
 }
 

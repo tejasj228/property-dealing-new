@@ -245,6 +245,24 @@ export function parseInrPrice(priceText) {
   return null;
 }
 
+const inrAmount = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 0,
+});
+
+export function getPlotComparison({ area, price }) {
+  const yards = /^\s*(\d+(?:\.\d+)?)\s*sq\.?\s*(?:yd|yrd|yard)s?\.?\s*$/i.exec(area || '');
+  const size = Number(yards?.[1]);
+  const exactPrice = /^\s*(?:₹|rs\.?|inr)?\s*(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d+)?\s*(?:cr(?:ores?)?|lakhs?|lacs?)?\s*$/i.test(price || '');
+  const amount = exactPrice ? parseInrPrice(price) : null;
+  return {
+    size: yards ? `${yards[1]} sq yd` : area,
+    price,
+    rate: amount && size > 0 && Number.isFinite(amount / size) ? inrAmount.format(amount / size) : null,
+  };
+}
+
 export function buildOrganizationSchema() {
   const siteUrl = getSiteUrl();
   const orgId = `${siteUrl}/#organization`;

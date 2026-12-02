@@ -12,6 +12,7 @@ import {
   canIndexSubArea,
   canIndexSociety,
   ogImageUrl,
+  getPlotComparison,
   parseInrPrice,
   serializeJsonLd,
   buildOrganizationSchema,
@@ -88,6 +89,17 @@ test('parseInrPrice handles Indian Lakh and Crore formats accurately', () => {
   assert.equal(parseInrPrice('85 Lakhs'), 8500000);
   assert.equal(parseInrPrice('Rs 45.5 Lac'), 4550000);
   assert.equal(parseInrPrice('Price on Request'), null);
+});
+
+test('plot comparisons show a rate only for a single asking price and explicit square yards', () => {
+  assert.deepEqual(getPlotComparison({ area: '224 Sq.yd', price: '9.5 CR' }), {
+    size: '224 sq yd', price: '9.5 CR', rate: '₹4,24,107',
+  });
+  assert.equal(getPlotComparison({ area: '93 SQYD', price: '1.90 CR' }).rate, '₹2,04,301');
+  assert.equal(getPlotComparison({ area: '93 sq m', price: '1.90 CR' }).rate, null);
+  assert.equal(getPlotComparison({ area: '93', price: '1.90 CR' }).rate, null);
+  assert.equal(getPlotComparison({ area: '93 sq yd', price: '1.90–2.25 CR' }).rate, null);
+  assert.equal(getPlotComparison({ area: '93 sq yd', price: '₹20,000 per sq ft' }).rate, null);
 });
 
 test('JSON-LD builders output valid XSS-safe structured data for offices, listings, breadcrumbs and FAQs', () => {

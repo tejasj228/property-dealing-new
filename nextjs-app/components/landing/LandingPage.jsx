@@ -95,7 +95,7 @@ function ContentImage({ src, alt, className, eager = false, fallback }) {
     loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} />;
 }
 
-function AreaExplorer({ areas, available }) {
+function AreaExplorer({ areas, available, projectGuides }) {
   const [areaKey, setAreaKey] = useState(areas[0]?.key || '');
   const [subId, setSubId] = useState(areas[0]?.subAreas?.[0]?.id || null);
   const [query, setQuery] = useState('');
@@ -150,6 +150,9 @@ function AreaExplorer({ areas, available }) {
         <nav className={styles.areaDirectory} aria-label="Browse all NCR locations and sectors">
           <span className={styles.areaDirectoryLabel}>Explore directly by location</span>
           <div className={styles.areaDirectoryLinks}>
+            {projectGuides.map((guide) => (
+              <Link key={guide.href} href={guide.href} className={styles.areaDirectoryChip}>{guide.title}</Link>
+            ))}
             {areas.map((item) => (
               <Link key={`area-${item.key}`} href={areaPath(item.key)} className={styles.areaDirectoryChip}>
                 {item.name} properties
@@ -238,14 +241,14 @@ function FaqSection() {
   );
 }
 
-export default function LandingPage({ content }) {
+export default function LandingPage({ content, projectGuides = [] }) {
   const { theme, changeTheme } = useSiteTheme();
   return <LazyMotion features={domAnimation} strict>
     <div id="top" className={styles.landing} data-theme={theme}>
       <Navigation theme={theme} onThemeChange={changeTheme} />
       <main id="landing-content">
         <Hero />
-        <AreaExplorer areas={content.areas} available={content.available.areas} />
+        <AreaExplorer areas={content.areas} available={content.available.areas} projectGuides={projectGuides} />
         <PropertyWorld />
         <Properties properties={content.properties} available={content.available.properties} />
         <Guidance />

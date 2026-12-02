@@ -1,6 +1,7 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import PropertyDetail from '@/components/PropertyDetail';
 import { getPublicAreas, getPublicPropertyById } from '@/lib/catalogue-data';
+import { getProjectGuide } from '@/lib/project-guides.mjs';
 import { findListingProject, projectDisplayName } from '@/lib/project-listings.mjs';
 import {
   areaPath, buildBreadcrumbSchema, buildPropertySchema,
@@ -18,7 +19,7 @@ async function getListing(params) {
   const area = Object.hasOwn(areas, property.areaKey) ? areas[property.areaKey] : null;
   const match = findListingProject(area, property);
   const project = match && {
-    name: projectDisplayName(match.society, match.subArea),
+    name: getProjectGuide(area.key, match.subArea.id, match.society.id)?.title || projectDisplayName(match.society, match.subArea),
     township: match.subArea.title,
     href: societyPath(area.key, match.subArea, match.society),
   };
