@@ -12,7 +12,7 @@ import PropertyMap from './PropertyMap';
 import { CITY_DISTRICTS } from './city-districts.mjs';
 import { Navigation, Footer, useSiteTheme } from '../SiteElements';
 import { usePublishedProperties } from './usePublishedProperties';
-import { HOME_FAQS } from '@/lib/seo';
+import { areaPath, HOME_FAQS, subAreaPath } from '@/lib/seo';
 
 const ArchitectureScene = dynamic(() => import('./ArchitectureScene'), { ssr: false });
 
@@ -129,7 +129,7 @@ function AreaExplorer({ areas, available }) {
               </button>)}
               {subareas.length === 0 && <p className={styles.noResults} role="status">No matching locations. Try another name.</p>}
             </div>
-            <Link href={`/listings/${encodeURIComponent(area.key)}`} className={styles.areaProperties}>View properties in {area.name} <Icon name="arrow-right" /></Link>
+            <Link href={areaPath(area.key)} className={styles.areaProperties}>View properties in {area.name} <Icon name="arrow-right" /></Link>
           </div>
           <div className={styles.areaDetail}>
             <LayeredMap>
@@ -140,7 +140,7 @@ function AreaExplorer({ areas, available }) {
             </LayeredMap>
             <div className={styles.areaDetailCaption} aria-live="polite" aria-atomic="true">
               <div><span className={styles.areaParent}>{area.name}</span><h3>{selected?.title || area.name}</h3></div>
-              {selected && <Link href={`/societies/${encodeURIComponent(area.key)}/${selected.id}`} className={styles.roundLink} aria-label={`Explore ${selected.title}`}><Icon name="arrow-up-right-from-square" /></Link>}
+              {selected && <Link href={subAreaPath(area.key, selected)} className={styles.roundLink} aria-label={`Explore ${selected.title}`}><Icon name="arrow-up-right-from-square" /></Link>}
             </div>
             {selected?.description && <p className={styles.areaDescription}>{selected.description}</p>}
           </div>
@@ -151,7 +151,7 @@ function AreaExplorer({ areas, available }) {
           <span className={styles.areaDirectoryLabel}>Explore directly by location</span>
           <div className={styles.areaDirectoryLinks}>
             {areas.map((item) => (
-              <Link key={`area-${item.key}`} href={`/listings/${encodeURIComponent(item.key)}`} className={styles.areaDirectoryChip}>
+              <Link key={`area-${item.key}`} href={areaPath(item.key)} className={styles.areaDirectoryChip}>
                 {item.name} properties
               </Link>
             ))}
@@ -159,7 +159,7 @@ function AreaExplorer({ areas, available }) {
               item.subAreas.slice(0, 8).map((sub) => (
                 <Link
                   key={`sub-${item.key}-${sub.id}`}
-                  href={`/societies/${encodeURIComponent(item.key)}/${sub.id}`}
+                  href={subAreaPath(item.key, sub)}
                   className={styles.areaDirectoryChip}
                 >
                   {sub.title}

@@ -1,120 +1,57 @@
-import { Suspense } from 'react';
-import ErrorBoundary from '@/components/ErrorBoundary';
 import Properties from '@/components/Properties';
-import { getPublicAreas, getPublicProperties } from '@/lib/catalogue-data';
+import { getAreaOptions, getPublicAreas, getPublicProperties } from '@/lib/catalogue-data';
 import {
-  buildBreadcrumbSchema,
-  buildCollectionSchema,
-  propertyPath,
-  serializeJsonLd,
+  areaPath, buildBreadcrumbSchema, buildCollectionSchema,
+  pageMetadata, propertyPath, serializeJsonLd,
 } from '@/lib/seo';
 
-function normalizeParam(value) {
-  return Array.isArray(value) ? value[0] : value || '';
+function firstValue(value) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+async function getSelection(searchParams) {
+  const [query, areas] = await Promise.all([searchParams, getPublicAreas()]);
+  const key = firstValue(query?.area);
+  const area = Object.hasOwn(areas, key) ? areas[key] : null;
+  const requestedType = firstValue(query?.propertyType);
+  const type = ['residential', 'commercial'].includes(requestedType) ? requestedType : 'all';
+  return { area, areas, type, path: area ? areaPath(area.key) : '/properties' };
 }
 
 export async function generateMetadata({ searchParams }) {
-  const sp = await searchParams;
-  const area = normalizeParam(sp?.area) || 'all';
-  const rawType = normalizeParam(sp?.propertyType);
-  const type = ['residential', 'commercial'].includes(rawType) ? rawType : 'all';
-
-  const areas = await getPublicAreas();
-  const areaObj = area !== 'all' ? areas[area] : null;
-  const areaName = areaObj?.displayName || areaObj?.name || (area !== 'all' ? area.replaceAll('-', ' ') : 'NCR');
-
-  const typeLabel = type === 'residential' ? 'Residential' : type === 'commercial' ? 'Commercial' : '';
-  const title =
-    area !== 'all'
-      ? `${typeLabel ? `${typeLabel} ` : ''}Properties in ${areaName} — Plots, Flats & Shops`
-      : type !== 'all'
-        ? `${typeLabel} Properties in Noida, Greater Noida & Yamuna Expressway`
-        : 'Properties for Sale in Noida, Greater Noida & Yamuna Expressway';
-
-  const description =
-    area !== 'all'
-      ? `Browse verified ${typeLabel ? `${typeLabel.toLowerCase()} ` : ''}properties, plots, apartments, and commercial spaces in ${areaName} with Pawan Buildhome.`
-      : `Explore curated ${typeLabel ? `${typeLabel.toLowerCase()} ` : 'residential and commercial '}properties across Noida Sector 76, Greater Noida, Gaur Yamuna City, and the Yamuna Expressway corridor.`;
-
-  const canonical =
-    area !== 'all' && type === 'all'
-      ? `/listings/${encodeURIComponent(area)}`
-      : '/properties';
-
-  return {
-    title,
-    description,
-    alternates: { canonical },
-    openGraph: {
-      title,
-      description,
-      url: canonical,
-      type: 'website',
-    },
-    twitter: {
-      title,
-      description,
-    },
-  };
-}
-
-function PropertiesFallback() {
-  return (
-    <div style={{ textAlign: 'center', padding: '100px 20px' }}>
-      <div className="loading-spinner" style={{ margin: '0 auto 20px' }}></div>
-      <p>Loading properties...</p>
-    </div>
-  );
+  const { area, type, path } = await getSelection(searchParams);
+  const label = type === 'residential' ? 'Residential Properties' : type === 'commercial' ? 'Commercial Properties' : 'Properties';
+  return pageMetadata({
+    title: `${label} in ${area?.displayName || 'Noida, Greater Noida & Yamuna Expressway'}`,
+    description: area?.description || 'Browse plots, apartments and commercial properties currently listed with Pawan Buildhome.',
+    path,
+  });
 }
 
 export default async function PropertiesPage({ searchParams }) {
-  const sp = await searchParams;
-  const area = normalizeParam(sp?.area) || 'all';
-  const rawType = normalizeParam(sp?.propertyType);
-  const type = ['residential', 'commercial'].includes(rawType) ? rawType : 'all';
-
-  const [areas, properties] = await Promise.all([
-    getPublicAreas(),
-    getPublicProperties(area, type),
-  ]);
-
-  const areaName = area !== 'all' ? areas[area]?.displayName || areas[area]?.name || area.replaceAll('-', ' ') : null;
-
+  const { area, areas, type, path } = await getSelection(searchParams);
+  const properties = await getPublicProperties(area?.key, type);
   const breadcrumbs = buildBreadcrumbSchema([
     { name: 'Home', path: '/' },
     { name: 'Properties', path: '/properties' },
-    ...(areaName ? [{ name: areaName, path: `/listings/${encodeURIComponent(area)}` }] : []),
+    ...(area ? [{ name: area.displayName, path }] : []),
   ]);
-
-  const collectionSchema = buildCollectionSchema({
-    name: areaName ? `Properties in ${areaName}` : 'Properties in NCR — Pawan Buildhome',
-    description: 'Verified residential and commercial properties across Noida, Greater Noida, and Yamuna Expressway.',
-    path: area !== 'all' ? `/listings/${encodeURIComponent(area)}` : '/properties',
-    items: properties.map((p) => ({
-      name: p.title,
-      path: propertyPath(p),
-      image: p.images?.[0],
+  const collection = buildCollectionSchema({
+    name: area ? `Properties in ${area.displayName}` : 'Properties in NCR',
+    description: area?.description || 'Browse the Pawan Buildhome property catalogue.',
+    path,
+    items: properties.map((property) => ({
+      name: property.title,
+      path: propertyPath(property),
+      image: property.images[0],
     })),
   });
 
   return (
-    <ErrorBoundary>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbs) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(collectionSchema) }}
-      />
-      <Suspense fallback={<PropertiesFallback />}>
-        <Properties
-          initialAreas={areas}
-          initialProperties={properties}
-          initialArea={area}
-          initialType={type}
-        />
-      </Suspense>
-    </ErrorBoundary>
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbs) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(collection) }} />
+      <Properties areas={getAreaOptions(areas, area?.key)} properties={properties} area={area?.key} type={type} />
+    </>
   );
 }

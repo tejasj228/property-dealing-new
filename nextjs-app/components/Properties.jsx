@@ -3,12 +3,11 @@ import CustomSelect from './CustomSelect';
 import PropertyTypeBadge from './PropertyTypeBadge';
 import BrandIcon from './BrandIcon';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { useParams, usePathname, useSearchParams, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { contentImageUrl } from '@/lib/image-url.mjs';
-import { publicContentUrl } from '@/lib/public-content-path.mjs';
-import { propertyPath } from '@/lib/seo';
+import { areaPath, propertyPath, subAreaPath } from '@/lib/seo';
 
 function PropertyPhoto({ property, href, eager = false }) {
   const [index, setIndex] = useState(0), [failed, setFailed] = useState({});
@@ -26,60 +25,19 @@ function PropertyPhoto({ property, href, eager = false }) {
   </div>;
 }
 
-export default function Properties({ initialAreas, initialProperties, initialArea, initialType } = {}) {
-  const params = useParams(), pathname = usePathname(), search = useSearchParams(), router = useRouter();
-  const area = search.get('area') || (pathname.startsWith('/listings/') ? params.area : '') || initialArea || 'all';
-  const type = ['residential', 'commercial'].includes(search.get('propertyType')) ? search.get('propertyType') : (initialType || 'all');
-
-  const hasInitialAreas = Boolean(initialAreas && Object.keys(initialAreas).length > 0);
-  const hasInitialProperties = Array.isArray(initialProperties);
-  const hydratedFilterRef = useRef(
-    hasInitialProperties ? `${initialArea || 'all'}::${initialType || 'all'}` : null
-  );
-
-  const [areas, setAreas] = useState(initialAreas || {});
-  const [properties, setProperties] = useState(hasInitialProperties ? initialProperties : []);
-  const [loading, setLoading] = useState(!hasInitialProperties);
-  const [error, setError] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    if (hasInitialAreas) return;
-    const controller = new AbortController();
-    fetch(publicContentUrl('/areas'), { signal: controller.signal })
-      .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-      .then(result => { if (result.success) setAreas(result.data || {}); })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [hasInitialAreas]);
-
-  useEffect(() => {
-    const filterKey = `${area}::${type}`;
-    if (attempt === 0 && hydratedFilterRef.current === filterKey) {
-      hydratedFilterRef.current = null;
-      return;
-    }
-    const controller = new AbortController(), query = new URLSearchParams();
-    if (area !== 'all') query.set('area', area);
-    if (type !== 'all') query.set('propertyType', type);
-    setLoading(true); setError(false);
-    fetch(publicContentUrl(`/properties${query.size ? `?${query}` : ''}`), { signal: controller.signal, cache: 'no-store' })
-      .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-      .then(result => { if (!result.success || !Array.isArray(result.data)) throw new Error(); setProperties(result.data.filter(p => p.isActive !== false)); })
-      .catch(err => { if (err.name !== 'AbortError') setError(true); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [area, type, attempt]);
+export default function Properties({ areas, properties, area = 'all', type = 'all' }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
 
   function filter(nextArea, nextType) {
     if (nextArea !== 'all' && nextType === 'all') {
-      router.push(`/listings/${encodeURIComponent(nextArea)}`, { scroll: false });
+      startTransition(() => router.push(areaPath(nextArea), { scroll: false }));
       return;
     }
     const query = new URLSearchParams();
     if (nextArea !== 'all') query.set('area', nextArea);
     if (nextType !== 'all') query.set('propertyType', nextType);
-    router.push(`/properties${query.size ? `?${query}` : ''}`, { scroll: false });
+    startTransition(() => router.push(`/properties${query.size ? `?${query}` : ''}`, { scroll: false }));
   }
 
   const areaObj = area !== 'all' ? areas[area] : null;
@@ -113,8 +71,8 @@ export default function Properties({ initialAreas, initialProperties, initialAre
       <div className="catalogue-types" role="group" aria-label="Property type">{[['all', 'All properties'], ['residential', 'Residential'], ['commercial', 'Commercial']].map(([value, label]) => <button key={value} type="button" aria-pressed={type === value} onClick={() => filter(area, value)}>{label}</button>)}</div>
       <div className="catalogue-area"><label htmlFor="catalogue-area">Location</label><CustomSelect id="catalogue-area" value={area} onChange={e => filter(e.target.value, type)}><option value="all">All locations</option>{area !== 'all' && !areas[area] && <option value={area}>{areaName}</option>}{Object.entries(areas).map(([key, value]) => <option key={key} value={key}>{value.displayName || value.name || key}</option>)}</CustomSelect></div>
     </div>
-    <p className="catalogue-count" role="status">{loading ? 'Finding properties…' : error ? 'Collection unavailable' : `${properties.length} ${properties.length === 1 ? 'property' : 'properties'}${area === 'all' ? '' : ` in ${areaName}`}`}</p>
-    {loading ? <div className="catalogue-state" aria-busy="true"><div className="loading-spinner" /><p>Loading the latest listings…</p></div> : error ? <div className="catalogue-state" role="alert"><h2>We couldn’t load the collection.</h2><p>Please try again, or contact our team for available properties.</p><div><button className="btn btn-primary" onClick={() => setAttempt(n => n + 1)}>Try again</button><Link className="btn btn-outline" href="/contact">Contact us</Link></div></div> : !properties.length ? <div className="catalogue-state"><h2>No properties here just yet.</h2><p>Try another location or explore the full collection.</p><button className="btn btn-primary" onClick={() => filter('all', 'all')}>Show all properties</button></div> : <div className="catalogue-grid">{properties.map((property, index) => {
+    <p className="catalogue-count" role="status">{pending ? 'Finding properties…' : `${properties.length} ${properties.length === 1 ? 'property' : 'properties'}${area === 'all' ? '' : ` in ${areaName}`}`}</p>
+    {!properties.length ? <div className="catalogue-state"><h2>No properties here just yet.</h2><p>Try another location or explore the full collection.</p><Link href="/properties" className="btn btn-primary">Show all properties</Link></div> : <div className="catalogue-grid">{properties.map((property, index) => {
       const href = propertyPath(property);
       return <article className="catalogue-card" key={property._id || property.id}>
         <PropertyPhoto property={property} href={href} eager={index < 2} />
@@ -131,7 +89,7 @@ export default function Properties({ initialAreas, initialProperties, initialAre
         <h2>Explore sectors &amp; societies in {areaName}</h2>
         <div className="seo-chip-links">
           {subAreas.map(sub => (
-            <Link key={sub.id} href={`/societies/${encodeURIComponent(area)}/${sub.id}`} className="seo-chip-link">
+            <Link key={sub.id} href={subAreaPath(area, sub)} className="seo-chip-link">
               {sub.title}
               <BrandIcon className="fas fa-arrow-up-right-from-square" aria-hidden="true" />
             </Link>
@@ -145,7 +103,7 @@ export default function Properties({ initialAreas, initialProperties, initialAre
         <h2>Browse properties by NCR location</h2>
         <div className="seo-chip-links">
           {Object.entries(areas).map(([key, value]) => (
-            <Link key={key} href={`/listings/${encodeURIComponent(key)}`} className="seo-chip-link">
+            <Link key={key} href={areaPath(key)} className="seo-chip-link">
               Properties in {value.displayName || value.name || key}
               <BrandIcon className="fas fa-arrow-right" aria-hidden="true" />
             </Link>

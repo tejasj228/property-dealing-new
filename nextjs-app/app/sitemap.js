@@ -1,76 +1,66 @@
+import { connection } from 'next/server';
 import { getPublicAreas, getPublicProperties } from '@/lib/catalogue-data';
-import { absoluteUrl, ogImageUrl, propertyPath } from '@/lib/seo';
+import {
+  absoluteUrl, areaPath, canIndexArea, canIndexSociety, canIndexSubArea,
+  propertyPath, societyPath, subAreaPath,
+} from '@/lib/seo';
 
-export const revalidate = 3600;
+function escapeXml(value) {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function entry(path, { images = [], lastModified } = {}) {
+  // Next 16.2.2 inserts sitemap URLs directly into the XML.
+  const imageUrls = [...new Set(images)]
+    .filter((image) => image && /^(https?:\/\/|\/(?!\/))/i.test(image) && !/\.pdf(?:$|[?#])/i.test(image))
+    .slice(0, 5)
+    .map((image) => escapeXml(absoluteUrl(image)));
+
+  return {
+    url: escapeXml(absoluteUrl(path)),
+    ...(lastModified ? { lastModified } : {}),
+    ...(imageUrls.length ? { images: imageUrls } : {}),
+  };
+}
 
 export default async function sitemap() {
-  const now = new Date();
+  await connection();
   const [areas, properties] = await Promise.all([
     getPublicAreas(),
-    getPublicProperties('all', 'all'),
+    getPublicProperties(),
   ]);
 
-  const staticRoutes = [
-    {
-      url: absoluteUrl('/'),
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 1,
-    },
-    {
-      url: absoluteUrl('/properties'),
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 0.95,
-    },
-    {
-      url: absoluteUrl('/contact'),
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.75,
-    },
-  ];
+  const routes = ['/', '/properties', '/contact'].map((path) => entry(path));
+  const populatedAreas = new Set(properties.map((property) => property.areaKey));
 
-  const areaRoutes = [];
-  const societyRoutes = [];
+  for (const area of Object.values(areas)) {
+    if (canIndexArea(area, populatedAreas.has(area.key))) {
+      routes.push(entry(areaPath(area.key)));
+    }
 
-  for (const [key, area] of Object.entries(areas || {})) {
-    const areaModified = area.updatedAt ? new Date(area.updatedAt) : now;
-    areaRoutes.push({
-      url: absoluteUrl(`/listings/${encodeURIComponent(key)}`),
-      lastModified: areaModified,
-      changeFrequency: 'weekly',
-      priority: 0.85,
-    });
-
-    for (const sub of area.subAreas || []) {
-      const subImages = [];
-      if (sub.mapImage) subImages.push(ogImageUrl(sub.mapImage));
-      for (const society of sub.societies || []) {
-        if (society.primaryDisplayImage) subImages.push(ogImageUrl(society.primaryDisplayImage));
+    for (const subArea of area.subAreas) {
+      if (canIndexSubArea(subArea)) {
+        routes.push(entry(subAreaPath(area.key, subArea), {
+          images: [subArea.mapImage, subArea.image, ...subArea.societies.map((society) => society.primaryDisplayImage)],
+        }));
       }
-      const uniqueImages = [...new Set(subImages.filter(Boolean))].slice(0, 5);
 
-      societyRoutes.push({
-        url: absoluteUrl(`/societies/${encodeURIComponent(key)}/${encodeURIComponent(String(sub.id))}`),
-        lastModified: areaModified,
-        changeFrequency: 'weekly',
-        priority: 0.8,
-        ...(uniqueImages.length ? { images: uniqueImages } : {}),
-      });
+      for (const society of subArea.societies) {
+        if (canIndexSociety(society)) {
+          routes.push(entry(societyPath(area.key, subArea, society), {
+            images: [society.primaryDisplayImage, society.mapImage, ...society.images],
+          }));
+        }
+      }
     }
   }
 
-  const propertyRoutes = (properties || []).map((property) => {
-    const images = (property.images || []).map((img) => ogImageUrl(img)).filter(Boolean).slice(0, 5);
-    return {
-      url: absoluteUrl(propertyPath(property)),
-      lastModified: property.updatedAt ? new Date(property.updatedAt) : property.createdAt ? new Date(property.createdAt) : now,
-      changeFrequency: 'weekly',
-      priority: 0.9,
-      ...(images.length ? { images } : {}),
-    };
-  });
+  for (const property of properties) {
+    routes.push(entry(propertyPath(property), {
+      images: property.images,
+      lastModified: property.updatedAt || property.createdAt,
+    }));
+  }
 
-  return [...staticRoutes, ...areaRoutes, ...societyRoutes, ...propertyRoutes];
+  return routes;
 }

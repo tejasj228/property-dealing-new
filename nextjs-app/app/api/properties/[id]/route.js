@@ -25,7 +25,7 @@ export async function PUT(request, { params }) {
     const { body, error } = normalizePropertyInput(await request.json(), { partial: true });
     if (error) return NextResponse.json({ success: false, message: error }, { status: 400 });
 
-    const property = await Property.findByIdAndUpdate(id, body, { new: true, runValidators: true });
+    const property = await Property.findByIdAndUpdate(id, { ...body, updatedAt: new Date() }, { new: true, runValidators: true });
     if (!property) return NextResponse.json({ success: false, message: 'Property not found' }, { status: 404 });
     return NextResponse.json({ success: true, message: 'Property updated successfully', data: property });
   } catch (error) {

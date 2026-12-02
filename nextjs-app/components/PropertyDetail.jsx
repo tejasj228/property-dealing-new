@@ -1,61 +1,16 @@
 'use client';
 import BrandIcon from './BrandIcon';
-import React, { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { contentImageUrl } from '@/lib/image-url.mjs';
-import { publicContentUrl } from '@/lib/public-content-path.mjs';
-import { buildWhatsAppUrl, extractObjectId } from '@/lib/seo';
+import { buildWhatsAppUrl } from '@/lib/seo';
 import './PropertyDetail.css';
 
-const PropertyDetail = ({ initialProperty = null, initialAreaName = '' }) => {
-  const { id } = useParams();
+const PropertyDetail = ({ property, areaName, areaUrl }) => {
   const router = useRouter();
-  const resolvedId = extractObjectId(typeof id === 'string' ? id : '') || id;
-  const hydratedIdRef = useRef(initialProperty ? String(initialProperty._id || initialProperty.id) : null);
-
-  const [property, setProperty] = useState(initialProperty);
-  const [areaName, setAreaName] = useState(
-    initialAreaName || (initialProperty?.areaKey || '').replaceAll('-', ' ')
-  );
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [loading, setLoading] = useState(!initialProperty);
-  const [error, setError] = useState('');
-  const [attempt, setAttempt] = useState(0);
   const [failedImages, setFailedImages] = useState({});
-
-  const getImageUrl = (imageUrl) => {
-    if (imageUrl && imageUrl.startsWith('http')) return imageUrl;
-    return imageUrl || '';
-  };
-
-  useEffect(() => {
-    if (attempt === 0 && hydratedIdRef.current && hydratedIdRef.current === resolvedId) {
-      hydratedIdRef.current = null;
-      return;
-    }
-    const controller = new AbortController();
-    async function load() {
-      setLoading(true); setError(''); setProperty(null); setCurrentImageIndex(0);
-      try {
-        const response = await fetch(publicContentUrl('/properties/' + encodeURIComponent(resolvedId)), { signal: controller.signal, cache: 'no-store' });
-        if (!response.ok) throw new Error(response.status === 404 ? 'This property is no longer listed.' : 'We couldn’t load this property. Please try again.');
-        const result = await response.json();
-        if (!result.success || !result.data) throw new Error('This property is no longer listed.');
-        if (controller.signal.aborted) return;
-        setProperty(result.data);
-        setAreaName((result.data.areaKey || '').replaceAll('-', ' '));
-        fetch(publicContentUrl('/areas'), { signal: controller.signal }).then(r => r.json()).then(areas => {
-          const area = areas.data?.[result.data.areaKey];
-          if (area && !controller.signal.aborted) setAreaName(area.displayName || area.name || result.data.areaKey);
-        }).catch(() => {});
-      } catch (err) {
-        if (err.name !== 'AbortError') setError(err.message);
-      } finally { if (!controller.signal.aborted) setLoading(false); }
-    }
-    if (resolvedId) load();
-    return () => controller.abort();
-  }, [resolvedId, attempt]);
 
   const nextImage = () => {
     if (property?.images?.length > 1) {
@@ -75,41 +30,13 @@ const PropertyDetail = ({ initialProperty = null, initialAreaName = '' }) => {
 
   const openImageInNewTab = () => {
     if (property?.images && property.images.length > 0) {
-      const imageUrl = getImageUrl(property.images[currentImageIndex]);
+      const imageUrl = property.images[currentImageIndex];
       window.open(imageUrl, '_blank');
     }
   };
 
-  if (loading) {
-    return (
-      <div className="property-detail-page">
-        <div className="container">
-          <div className="loading-spinner" style={{ margin: '100px auto' }}></div>
-          <p style={{ textAlign: 'center' }}>Loading property details...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!property) {
-    return (
-      <div className="property-detail-page">
-        <div className="container">
-          <div className="error-message">
-            <h1>Property unavailable.</h1>
-            <p>{error || 'This property is no longer listed.'}</p>
-            <button className="btn btn-outline" onClick={() => setAttempt(n => n + 1)}>Try again</button>
-            <Link className="btn btn-primary" href="/properties">
-              Back to Properties
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const currentImageUrl = property.images && property.images.length > 0
-    ? getImageUrl(property.images[currentImageIndex])
+    ? property.images[currentImageIndex]
     : null;
 
   const hasExternalLinks = (property.links?.acres99 && property.links.acres99.trim() !== '') ||
@@ -127,10 +54,10 @@ const PropertyDetail = ({ initialProperty = null, initialAreaName = '' }) => {
           <Link href="/">Home</Link>
           <span aria-hidden="true">/</span>
           <Link href="/properties">Properties</Link>
-          {property.areaKey && (
+          {areaUrl && (
             <>
               <span aria-hidden="true">/</span>
-              <Link href={`/listings/${encodeURIComponent(property.areaKey)}`}>{areaName || property.areaKey}</Link>
+              <Link href={areaUrl}>{areaName}</Link>
             </>
           )}
           <span aria-hidden="true">/</span>
@@ -157,8 +84,8 @@ const PropertyDetail = ({ initialProperty = null, initialAreaName = '' }) => {
               <BrandIcon className="fas fa-map-marker-alt" />
               {property.location}
             </div>
-            {property.areaKey ? (
-              <Link href={`/listings/${encodeURIComponent(property.areaKey)}`} className="property-area-badge">
+            {areaUrl ? (
+              <Link href={areaUrl} className="property-area-badge">
                 <BrandIcon className="fas fa-building" />
                 {areaName}
               </Link>
@@ -217,7 +144,7 @@ const PropertyDetail = ({ initialProperty = null, initialAreaName = '' }) => {
               {property.images.length > 1 && (
                 <div className="thumbnail-gallery">
                   {property.images.map((image, index) => {
-                    const thumbnailUrl = getImageUrl(image);
+                    const thumbnailUrl = image;
                     return (
                       <button
                         type="button"

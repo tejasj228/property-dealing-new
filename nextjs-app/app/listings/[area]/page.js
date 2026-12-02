@@ -1,96 +1,60 @@
-import { Suspense } from 'react';
-import ErrorBoundary from '@/components/ErrorBoundary';
+import { notFound } from 'next/navigation';
 import Properties from '@/components/Properties';
-import { getPublicAreas, getPublicProperties } from '@/lib/catalogue-data';
+import { getAreaOptions, getPublicAreas, getPublicProperties } from '@/lib/catalogue-data';
 import {
-  buildBreadcrumbSchema,
-  buildCollectionSchema,
-  propertyPath,
-  serializeJsonLd,
+  areaPath, buildBreadcrumbSchema, buildCollectionSchema, canIndexArea,
+  pageMetadata, propertyPath, serializeJsonLd,
 } from '@/lib/seo';
 
 export const revalidate = 300;
 
-export async function generateMetadata({ params }) {
-  const { area } = await params;
-  const decodedArea = decodeURIComponent(area || '');
+async function getAreaListing(params) {
+  const { area: key } = await params;
   const areas = await getPublicAreas();
-  const areaObj = areas[decodedArea];
-  const areaName = areaObj?.displayName || areaObj?.name || decodedArea.replaceAll('-', ' ');
+  if (!Object.hasOwn(areas, key)) notFound();
 
-  const title = `Properties in ${areaName} — Plots, Flats & Commercial Spaces`;
-  const description =
-    areaObj?.description ||
-    `Explore residential plots, apartments, and commercial properties in ${areaName} with trusted local guidance from Pawan Buildhome.`;
-  const canonical = `/listings/${encodeURIComponent(decodedArea)}`;
+  const area = areas[key];
+  const properties = await getPublicProperties(key);
+  return { area, areas, properties, path: areaPath(key) };
+}
 
-  return {
-    title,
-    description,
-    alternates: { canonical },
-    openGraph: {
-      title,
-      description,
-      url: canonical,
-      type: 'website',
-    },
-    twitter: {
-      title,
-      description,
-    },
-  };
+export async function generateMetadata({ params }) {
+  const { area, properties, path } = await getAreaListing(params);
+  return pageMetadata({
+    title: area.subAreas.length
+      ? `Properties & Projects in ${area.displayName}`
+      : `Properties in ${area.displayName}`,
+    description: area.description || `Browse listings in ${area.displayName} and enquire with Pawan Buildhome.`,
+    path,
+    image: properties.find((property) => property.images.length)?.images[0],
+    index: canIndexArea(area, properties.length > 0),
+  });
 }
 
 export default async function ListingsPage({ params }) {
-  const { area } = await params;
-  const decodedArea = decodeURIComponent(area || '');
-
-  const [areas, properties] = await Promise.all([
-    getPublicAreas(),
-    getPublicProperties(decodedArea, 'all'),
-  ]);
-
-  const areaObj = areas[decodedArea];
-  const areaName = areaObj?.displayName || areaObj?.name || decodedArea.replaceAll('-', ' ');
-  const canonical = `/listings/${encodeURIComponent(decodedArea)}`;
-
+  const { area, areas, properties, path } = await getAreaListing(params);
   const breadcrumbs = buildBreadcrumbSchema([
     { name: 'Home', path: '/' },
     { name: 'Properties', path: '/properties' },
-    { name: areaName, path: canonical },
+    { name: area.displayName, path },
   ]);
 
-  const collectionSchema = buildCollectionSchema({
-    name: `Properties in ${areaName}`,
-    description:
-      areaObj?.description ||
-      `Verified residential and commercial listings in ${areaName} by Pawan Buildhome.`,
-    path: canonical,
-    items: properties.map((p) => ({
-      name: p.title,
-      path: propertyPath(p),
-      image: p.images?.[0],
+  const collection = buildCollectionSchema({
+    name: `Properties in ${area.displayName}`,
+    description: area.description,
+    path,
+    items: properties.map((property) => ({
+      name: property.title,
+      path: propertyPath(property),
+      image: property.images[0],
     })),
   });
 
   return (
-    <ErrorBoundary>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbs) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(collectionSchema) }}
-      />
-      <Suspense fallback={<div style={{ textAlign: 'center', padding: '100px 20px' }}>Loading...</div>}>
-        <Properties
-          initialAreas={areas}
-          initialProperties={properties}
-          initialArea={decodedArea}
-          initialType="all"
-        />
-      </Suspense>
-    </ErrorBoundary>
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbs) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(collection) }} />
+      <Properties areas={getAreaOptions(areas, area.key)} properties={properties} area={area.key} />
+    </>
   );
 }

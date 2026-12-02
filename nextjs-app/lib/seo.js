@@ -127,9 +127,71 @@ const OBJECT_ID_REGEX = /([a-fA-F0-9]{24})$/;
 
 export function extractObjectId(param) {
   if (!param || typeof param !== 'string') return null;
-  const decoded = decodeURIComponent(param).trim();
-  const match = decoded.match(OBJECT_ID_REGEX);
-  return match ? match[1] : null;
+  const match = param.trim().match(OBJECT_ID_REGEX);
+  return match ? match[1].toLowerCase() : null;
+}
+
+function namedIdSegment(name, id) {
+  const slug = slugify(name).replace(/-+$/, '');
+  return slug ? `${slug}-${id}` : String(id);
+}
+
+export function extractCatalogueId(segment) {
+  // A bare ID is valid for older links. Named URLs always end in "-ID".
+  const match = String(segment).match(/(?:^|-)(\d+)$/);
+  const id = match ? Number(match[1]) : NaN;
+  return Number.isSafeInteger(id) ? id : null;
+}
+
+export function areaPath(key) {
+  return `/listings/${encodeURIComponent(key)}`;
+}
+
+export function subAreaPath(key, subArea) {
+  return `/societies/${encodeURIComponent(key)}/${namedIdSegment(subArea.title, subArea.id)}`;
+}
+
+export function societyPath(key, subArea, society) {
+  return `${subAreaPath(key, subArea)}/${namedIdSegment(society.name, society.id)}`;
+}
+
+export function canIndexSubArea(subArea) {
+  return Boolean(subArea.description?.trim() || subArea.mapImage || subArea.image || subArea.societies?.length);
+}
+
+export function canIndexArea(area, hasProperties) {
+  return Boolean(area.description?.trim() || hasProperties || area.subAreas.some(canIndexSubArea));
+}
+
+export function canIndexSociety(society) {
+  return Boolean(society.description?.trim() || society.primaryDisplayImage || society.amenities?.length);
+}
+
+export function pageMetadata({ title, description, path, image, index = true }) {
+  const preview = ogImageUrl(image);
+  const text = description.trim().replace(/\s+/g, ' ');
+  const excerpt = text.length > 160 ? `${text.slice(0, 157).replace(/\s+\S*$/, '')}…` : text;
+  return {
+    title,
+    description: excerpt,
+    alternates: { canonical: path },
+    openGraph: {
+      title,
+      description: excerpt,
+      url: path,
+      type: 'website',
+      siteName: SITE_INFO.name,
+      locale: 'en_IN',
+      ...(preview ? { images: [{ url: preview, alt: title }] } : {}),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description: excerpt,
+      ...(preview ? { images: [preview] } : {}),
+    },
+    ...(!index ? { robots: { index: false, follow: true } } : {}),
+  };
 }
 
 export function propertyPath(property) {
@@ -340,7 +402,7 @@ export function buildPropertySchema(property, areaName, canonicalPath) {
       },
     },
     about: {
-      '@type': property.propertyType === 'commercial' ? 'Place' : 'Residence',
+      '@type': property.isPlot || property.propertyType === 'commercial' ? 'Place' : 'Residence',
       name: property.title,
       ...(property.beds > 0 ? { numberOfRooms: property.beds, numberOfBedrooms: property.beds } : {}),
       ...(property.baths > 0 ? { numberOfBathroomsTotal: property.baths } : {}),

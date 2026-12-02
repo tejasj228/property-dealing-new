@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import {
   slugify,
   extractObjectId,
+  extractCatalogueId,
   propertyPath,
+  societyPath,
+  subAreaPath,
+  canIndexArea,
+  canIndexSubArea,
+  canIndexSociety,
   ogImageUrl,
   parseInrPrice,
   serializeJsonLd,
@@ -31,6 +37,32 @@ test('ogImageUrl transforms Cloudinary uploads to 1200x630 social cards', () => 
   const transformed = ogImageUrl('https://res.cloudinary.com/demo/image/upload/v1/house.jpg');
   assert.match(transformed, /\/image\/upload\/f_jpg,q_auto,w_1200,h_630,c_fill,g_auto\/v1\/house\.jpg$/);
   assert.equal(ogImageUrl('https://example.com/photo.jpg'), 'https://example.com/photo.jpg');
+});
+
+test('neighbourhood and project slugs preserve legacy numeric IDs across renames', () => {
+  const sector = { id: 1782633295061, title: 'Gaur Yamuna City – Sector 19' };
+  const project = { id: 1777635306193, name: 'GYC Aerocity Commercial Plots' };
+  const parent = subAreaPath('yamuna-expressway', sector);
+  assert.equal(parent, '/societies/yamuna-expressway/gaur-yamuna-city-sector-19-1782633295061');
+  const path = societyPath('yamuna-expressway', sector, project);
+  assert.equal(path, `${parent}/gyc-aerocity-commercial-plots-1777635306193`);
+  assert.equal(extractCatalogueId(path.split('/').at(-1)), project.id);
+  assert.equal(extractCatalogueId('previous-project-name-1777635306193'), project.id);
+  assert.equal(extractCatalogueId('1777635306193'), project.id);
+  assert.equal(extractCatalogueId('1777635306193-extra'), null);
+  assert.equal(extractCatalogueId('999999999999999999999'), null);
+  assert.equal(extractObjectId('%not-encoded'), null);
+});
+
+test('catalogue indexing requires published content or inventory', () => {
+  const emptySubArea = { title: 'Upcoming sector', description: ' ', societies: [] };
+  const emptyArea = { description: '', subAreas: [emptySubArea] };
+  assert.equal(canIndexSubArea(emptySubArea), false);
+  assert.equal(canIndexArea(emptyArea, false), false);
+  assert.equal(canIndexArea(emptyArea, true), true);
+  assert.equal(canIndexSubArea({ ...emptySubArea, mapImage: '/sector-map.jpg' }), true);
+  assert.equal(canIndexSociety({ name: 'Upcoming project', description: ' ' }), false);
+  assert.equal(canIndexSociety({ primaryDisplayImage: '/project-photo.jpg' }), true);
 });
 
 test('parseInrPrice handles Indian Lakh and Crore formats accurately', () => {
