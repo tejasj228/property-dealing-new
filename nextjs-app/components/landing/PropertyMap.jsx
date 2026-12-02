@@ -7,6 +7,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useInView, useMotionValue, useReducedMotion } from 'motion/react';
 import { layoutProperties, mapBounds } from './property-map-layout.mjs';
+import { propertyPath } from '@/lib/seo';
 import styles from './PropertyMap.module.css';
 
 const PropertyMapScene = dynamic(() => import('./PropertyMapScene'), { ssr: false });
@@ -44,7 +45,7 @@ export default function PropertyMap({ properties }) {
       <div className={styles.mapBackdrop} aria-hidden="true"><span>A place for your next chapter</span><div className={styles.compass}>N<span>↑</span></div></div>
       {nearby && <PropertyMapScene properties={properties} viewport={viewport} markers={markers} yaw={yaw} zoom={zoom} paused={paused} reduced={Boolean(reduced)} />}
       <nav className={styles.markers} aria-label="Properties on the illustrative map">
-        {properties.map((property, index) => <Link prefetch={false} key={property.id} href={`/property/${encodeURIComponent(property.id)}`}
+        {properties.map((property, index) => <Link prefetch={false} key={property.id} href={propertyPath(property)}
           ref={node => { if (node) markers.current.set(property.id, node); else markers.current.delete(property.id); }}
           style={{ '--fallback-x': `${50 + layout[index].x / bounds.width * 80}%`, '--fallback-y': `${50 + layout[index].z / bounds.depth * 65}%` }}
           className={styles.marker} data-type={property.isPlot ? 'plot' : property.propertyType} data-selected={selected?.id === property.id}
@@ -56,7 +57,7 @@ export default function PropertyMap({ properties }) {
       </nav>
     </div>
     <div className={styles.preview}>
-      {selected ? <Link prefetch={false} href={`/property/${encodeURIComponent(selected.id)}`} className={styles.previewLink} data-type={selected.isPlot ? 'plot' : selected.propertyType}>
+      {selected ? <Link prefetch={false} href={propertyPath(selected)} className={styles.previewLink} data-type={selected.isPlot ? 'plot' : selected.propertyType}>
         <span className={styles.previewNumber}>{properties.indexOf(selected) + 1}</span>
         <span className={styles.previewCopy}><small>{typeLabel(selected.propertyType, selected.isPlot)}{selected.location ? ` · ${selected.location}` : ''}</small><strong>{selected.title}</strong></span>
         <span className={styles.previewPrice}><b>{selected.price}</b><small>{selected.area}</small></span>

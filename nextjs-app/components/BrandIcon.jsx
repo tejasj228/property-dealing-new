@@ -1,5 +1,5 @@
 'use client';
-import { Medal, ArrowClockwise, ArrowCounterClockwise, ArrowDown, ArrowLeft, ArrowRight, ArrowSquareOut, ArrowUpRight, ArrowsOut, Bathtub, Bed, Buildings, CaretDown, CaretLeft, CaretRight, CaretUp, Check, CheckCircle, Clock, CompassTool, CornersOut, DoorOpen, EnvelopeSimple, FacebookLogo, Handshake, HouseLine, ImageSquare, Info, InstagramLogo, Key, List, MagnifyingGlass, MapPin, MapTrifold, Minus, Moon, PaperPlaneTilt, Pause, Phone, Play, Plus, Polygon, Ruler, ShieldCheck, SpinnerGap, Sun, UsersThree, Warning, WarningCircle, X } from '@phosphor-icons/react';
+import { Medal, ArrowClockwise, ArrowCounterClockwise, ArrowDown, ArrowLeft, ArrowRight, ArrowSquareOut, ArrowUpRight, ArrowsOut, Bathtub, Bed, Buildings, CaretDown, CaretLeft, CaretRight, CaretUp, Check, CheckCircle, Clock, CompassTool, CornersOut, DoorOpen, EnvelopeSimple, FacebookLogo, Handshake, HouseLine, ImageSquare, Info, InstagramLogo, Key, List, MagnifyingGlass, MapPin, MapTrifold, Minus, Moon, PaperPlaneTilt, Pause, Phone, Play, Plus, Polygon, Ruler, ShieldCheck, SpinnerGap, Sun, UsersThree, Warning, WarningCircle, WhatsappLogo, X } from '@phosphor-icons/react';
 const icons={
   'award':Medal,
   'map-marked-alt':MapTrifold,
@@ -57,6 +57,7 @@ const icons={
   'house':HouseLine,
   'plus':Plus,
   'minus':Minus,
+  'whatsapp':WhatsappLogo,
 };
 export default function BrandIcon({ name, className='', style, ...props }) {
   const key=name || className.split(/\s+/).map(token=>token.replace(/^fa-/, '')).find(token=>icons[token]);

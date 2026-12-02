@@ -12,6 +12,7 @@ import PropertyMap from './PropertyMap';
 import { CITY_DISTRICTS } from './city-districts.mjs';
 import { Navigation, Footer, useSiteTheme } from '../SiteElements';
 import { usePublishedProperties } from './usePublishedProperties';
+import { HOME_FAQS } from '@/lib/seo';
 
 const ArchitectureScene = dynamic(() => import('./ArchitectureScene'), { ssr: false });
 
@@ -50,9 +51,9 @@ function Hero() {
       <div className={styles.heroSticky}>
         <div className={styles.heroGrid}>
           <m.div className={styles.heroCopy} >
-            <p className={styles.eyebrow}>Real estate, rooted in NCR</p>
+            <p className={styles.eyebrow}>Noida · Greater Noida · Yamuna Expressway</p>
             <h1>A place to <span>build more.</span></h1>
-            <p className={styles.heroDescription}>Explore residential plots and commercial spaces near the airport, with local guidance from your first shortlist to your next move.</p>
+            <p className={styles.heroDescription}>Explore residential plots, apartments and commercial spaces across Noida Sector 76, Greater Noida, Gaur Yamuna City and the Jewar Airport corridor, with trusted local guidance.</p>
             <div className={styles.heroActions}>
               <a href="#areas" className={styles.primaryButton}>Explore areas <Icon name="arrow-down" /></a>
               <Link href="/properties" className={styles.textLink}>View properties <Icon name="arrow-up-right-from-square" /></Link>
@@ -128,7 +129,7 @@ function AreaExplorer({ areas, available }) {
               </button>)}
               {subareas.length === 0 && <p className={styles.noResults} role="status">No matching locations. Try another name.</p>}
             </div>
-            <Link href={`/properties?area=${encodeURIComponent(area.key)}`} className={styles.areaProperties}>View properties <Icon name="arrow-right" /></Link>
+            <Link href={`/listings/${encodeURIComponent(area.key)}`} className={styles.areaProperties}>View properties in {area.name} <Icon name="arrow-right" /></Link>
           </div>
           <div className={styles.areaDetail}>
             <LayeredMap>
@@ -145,6 +146,29 @@ function AreaExplorer({ areas, available }) {
           </div>
         </Reveal>}
       {totalCommunities > 0 && <div className={styles.areaNote}><span>{totalCommunities} communities to explore</span><p>Real places. A clearer perspective.</p></div>}
+      {areas.length > 0 && (
+        <nav className={styles.areaDirectory} aria-label="Browse all NCR locations and sectors">
+          <span className={styles.areaDirectoryLabel}>Explore directly by location</span>
+          <div className={styles.areaDirectoryLinks}>
+            {areas.map((item) => (
+              <Link key={`area-${item.key}`} href={`/listings/${encodeURIComponent(item.key)}`} className={styles.areaDirectoryChip}>
+                {item.name} properties
+              </Link>
+            ))}
+            {areas.flatMap((item) =>
+              item.subAreas.slice(0, 8).map((sub) => (
+                <Link
+                  key={`sub-${item.key}-${sub.id}`}
+                  href={`/societies/${encodeURIComponent(item.key)}/${sub.id}`}
+                  className={styles.areaDirectoryChip}
+                >
+                  {sub.title}
+                </Link>
+              ))
+            )}
+          </div>
+        </nav>
+      )}
     </section>
   );
 }
@@ -181,6 +205,39 @@ function Guidance() {
   </section>;
 }
 
+function FaqSection() {
+  const [openIndex, setOpenIndex] = useState(0);
+  return (
+    <section id="faq" className={`${styles.section} ${styles.faqSection}`} aria-labelledby="faq-heading">
+      <Reveal className={styles.sectionHeading}>
+        <span className={styles.sectionKicker}>Common questions</span>
+        <h2 id="faq-heading">Buying property in Noida &amp; Yamuna Expressway.</h2>
+        <p>Clear answers on locations, site visits, and residential or commercial options across NCR.</p>
+      </Reveal>
+      <div className={styles.faqList}>
+        {HOME_FAQS.map((item, index) => (
+          <div key={item.question} className={`${styles.guidanceStep} ${openIndex === index ? styles.guidanceActive : ''}`}>
+            <h3>
+              <button
+                type="button"
+                onClick={() => setOpenIndex(openIndex === index ? null : index)}
+                aria-expanded={openIndex === index}
+                aria-controls={`faq-panel-${index}`}
+              >
+                <span>{item.question}</span>
+                <Icon name={openIndex === index ? 'minus' : 'plus'} />
+              </button>
+            </h3>
+            <div id={`faq-panel-${index}`} hidden={openIndex !== index}>
+              <p>{item.answer}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function LandingPage({ content }) {
   const { theme, changeTheme } = useSiteTheme();
   return <LazyMotion features={domAnimation} strict>
@@ -192,6 +249,7 @@ export default function LandingPage({ content }) {
         <PropertyWorld />
         <Properties properties={content.properties} available={content.available.properties} />
         <Guidance />
+        <FaqSection />
       </main>
       <Footer />
     </div>

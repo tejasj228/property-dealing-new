@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  slugify,
+  extractObjectId,
+  propertyPath,
+  ogImageUrl,
+  parseInrPrice,
+  serializeJsonLd,
+  buildOrganizationSchema,
+  buildPropertySchema,
+  buildBreadcrumbSchema,
+  buildFaqSchema,
+} from '../lib/seo.js';
+
+test('slugify and propertyPath generate keyword-rich URLs and preserve 24-char ObjectIds', () => {
+  const prop = {
+    _id: '67a1b2c3d4e5f60718293a4b',
+    title: '3 BHK Luxury Flat — Skytech Matrott',
+    location: 'Sector 76, Noida',
+  };
+  assert.equal(slugify('3 BHK Luxury Flat!'), '3-bhk-luxury-flat');
+  const path = propertyPath(prop);
+  assert.equal(path, '/property/3-bhk-luxury-flat-skytech-matrott-sector-76-noida-67a1b2c3d4e5f60718293a4b');
+  assert.equal(extractObjectId(path.replace('/property/', '')), '67a1b2c3d4e5f60718293a4b');
+  assert.equal(extractObjectId('67a1b2c3d4e5f60718293a4b'), '67a1b2c3d4e5f60718293a4b');
+  assert.equal(extractObjectId('invalid-id'), null);
+});
+
+test('ogImageUrl transforms Cloudinary uploads to 1200x630 social cards', () => {
+  const transformed = ogImageUrl('https://res.cloudinary.com/demo/image/upload/v1/house.jpg');
+  assert.match(transformed, /\/image\/upload\/f_jpg,q_auto,w_1200,h_630,c_fill,g_auto\/v1\/house\.jpg$/);
+  assert.equal(ogImageUrl('https://example.com/photo.jpg'), 'https://example.com/photo.jpg');
+});
+
+test('parseInrPrice handles Indian Lakh and Crore formats accurately', () => {
+  assert.equal(parseInrPrice('₹1.25 Cr'), 12500000);
+  assert.equal(parseInrPrice('85 Lakhs'), 8500000);
+  assert.equal(parseInrPrice('Rs 45.5 Lac'), 4550000);
+  assert.equal(parseInrPrice('Price on Request'), null);
+});
+
+test('JSON-LD builders output valid XSS-safe structured data for offices, listings, breadcrumbs and FAQs', () => {
+  const org = buildOrganizationSchema();
+  assert.equal(org['@context'], 'https://schema.org');
+  assert.ok(org['@graph'].some((item) => item['@id']?.endsWith('#noida-office')));
+  assert.ok(org['@graph'].some((item) => item['@id']?.endsWith('#greater-noida-office')));
+  assert.ok(org['@graph'].some((item) => item['@type'] === 'WebSite'));
+
+  const listing = buildPropertySchema(
+    {
+      _id: '67a1b2c3d4e5f60718293a4b',
+      title: 'Corner Plot <script>',
+      price: '₹1.5 Cr',
+      location: 'Gaur Yamuna City, Sec-19',
+      propertyType: 'residential',
+      beds: 3,
+      baths: 2,
+      images: ['https://res.cloudinary.com/demo/image/upload/v1/plot.jpg'],
+      features: ['Park Facing', 'Gated Society'],
+      isActive: true,
+    },
+    'Yamuna Expressway',
+    '/property/corner-plot-67a1b2c3d4e5f60718293a4b'
+  );
+  assert.equal(listing['@type'], 'RealEstateListing');
+  assert.equal(listing.offers.price, 15000000);
+  assert.equal(listing.offers.priceCurrency, 'INR');
+
+  const serialized = serializeJsonLd(listing);
+  assert.ok(!serialized.includes('<script>'), 'JSON-LD must escape < to prevent XSS');
+  assert.ok(serialized.includes('\\u003cscript>'));
+
+  const crumbs = buildBreadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Properties', path: '/properties' },
+  ]);
+  assert.equal(crumbs.itemListElement.length, 2);
+
+  const faq = buildFaqSchema();
+  assert.equal(faq['@type'], 'FAQPage');
+  assert.ok(faq.mainEntity.length >= 4);
+});

@@ -396,3 +396,14 @@
    Camera overscan preserves the normal scale while leaving room for zoom/orbit. */
 .cityStage { overflow:visible; }
 .cityCanvas { inset:calc((1 - var(--city-overscan)) * 50%); }
+
+/* Crawlable area directory & FAQ section */
+.areaDirectory { margin-top: 34px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
+.areaDirectoryLabel { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); }
+.areaDirectoryLinks { display: flex; flex-wrap: wrap; gap: 8px; }
+.areaDirectoryChip { display: inline-flex; align-items: center; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; color: var(--muted); background: var(--surface-card); transition: border-color .2s ease, color .2s ease, background .2s ease; }
+.areaDirectoryChip:hover { border-color: var(--accent); color: var(--accent); background: var(--surface-soft); }
+.faqSection { padding-top: 84px; padding-bottom: 108px; border-top: 1px solid var(--line); }
+.faqList { max-width: 820px; display: flex; flex-direction: column; }
+.faqList .guidanceStep button { justify-content: space-between; text-align: left; }
+

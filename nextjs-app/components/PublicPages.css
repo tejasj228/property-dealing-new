@@ -204,3 +204,23 @@
 
 .public-pages .contact-page .contact-item-clickable:hover .contact-item-content :is(h4,p) { color:var(--link-hover)!important; }
 .public-pages .scroll-to-top:hover { background:var(--ink); color:var(--surface); }
+
+/* SEO breadcrumbs, internal links, and semantic detail headings */
+.public-pages .seo-breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 22px; }
+.public-pages .seo-breadcrumbs a { color: var(--muted); text-decoration: none; }
+.public-pages .seo-breadcrumbs a:hover { color: var(--accent); text-decoration: underline; }
+.public-pages .seo-breadcrumbs [aria-current='page'] { color: var(--ink); font-weight: 500; }
+.public-pages .seo-related-strip { margin-top: 64px; padding-top: 34px; border-top: 1px solid var(--line); }
+.public-pages .seo-related-strip h2 { font-size: 22px; font-weight: 500; letter-spacing: -.03em; margin-bottom: 18px; color: var(--ink); }
+.public-pages .seo-chip-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.public-pages .seo-chip-link { display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; font-weight: 550; color: var(--ink); background: var(--surface-card); text-decoration: none; transition: border-color .2s ease, color .2s ease; }
+.public-pages .seo-chip-link:hover { border-color: var(--accent); color: var(--accent); }
+.public-pages .seo-chip-link i { font-size: 10px; }
+.public-pages .detail-section h2 { font-size: 21px; font-weight: 500; letter-spacing: -.025em; color: var(--ink); margin-bottom: 22px; }
+.public-pages .neighbourhood-card-amenities { list-style: none; padding: 0; margin: 12px 0 4px; display: flex; flex-wrap: wrap; gap: 6px; }
+.public-pages .neighbourhood-card-amenities li { padding: 4px 9px; border: 1px solid var(--line); border-radius: 6px; font-size: 11px; color: var(--muted); }
+.public-pages .neighbourhood-dialog-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.public-pages .property-sidebar .contact-actions { display: flex; flex-direction: column; gap: 10px; }
+.public-pages .property-sidebar .btn-outline.contact-btn-secondary { width: 100%; }
+.public-pages .contact-page a.contact-item { text-decoration: none; }
+

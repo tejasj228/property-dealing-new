@@ -118,50 +118,42 @@ const Contact = () => {
     }
   };
 
-  // Contact methods
-  const handleEmailClick = (email) => {
-    window.open(`mailto:${email}`, '_blank');
-  };
-
-  const handlePhoneClick = (phoneNumber) => {
-    window.open(`tel:${phoneNumber}`, '_self');
-  };
-
-  const handleLocationClick = (url) => {
-    window.open(url, '_blank');
-  };
-
   const contactItems = [
     {
       icon: 'fas fa-envelope',
       title: 'Email Us',
       content: 'pawan127jitendra@gmail.com',
-      onClick: () => handleEmailClick('pawan127jitendra@gmail.com')
+      href: 'mailto:pawan127jitendra@gmail.com',
+      external: false,
     },
     {
       icon: 'fas fa-phone',
       title: 'Call Us',
       content: '+91-9811186086\n+91-9811186083\n0120-3244364',
-      onClick: () => handlePhoneClick('+91-9811186086')
+      href: 'tel:+919811186086',
+      external: false,
     },
     {
       icon: 'fas fa-map-marker-alt',
       title: 'Office 1 — Noida',
       content: 'Shop No.1, SKYTECH MATROTT, Market,\nSkytech Matrott, Aditya Celebrity Homes,\nSector 76, Noida, Uttar Pradesh 201316',
-      onClick: () => handleLocationClick('https://maps.app.goo.gl/F4oyJaHCwG5fEHzn8?g_st=iw')
+      href: 'https://maps.app.goo.gl/F4oyJaHCwG5fEHzn8?g_st=iw',
+      external: true,
     },
     {
       icon: 'fas fa-map-marker-alt',
       title: 'Office 2 — Greater Noida',
       content: 'GF 90 & 96 Gaur Runway Suites,\nGaur Yamuna City Sec-19,\nYamuna Expressway, Greater Noida - 203201',
-      onClick: () => handleLocationClick('https://maps.google.com/?q=28.306482,77.558189')
+      href: 'https://maps.google.com/?q=28.306482,77.558189',
+      external: true,
     },
     {
       icon: 'fas fa-clock',
       title: 'Working Hours',
       content: 'Tuesday to Sunday\n10:00 AM - 7:00 PM',
-      onClick: null
-    }
+      href: null,
+      external: false,
+    },
   ];
 
   // Render interest dropdown options
@@ -207,23 +199,38 @@ const Contact = () => {
             <h3>Come say hello.</h3>
             <div className="contact-items-wrapper">
               {contactItems.map((item, index) => (
-                <div 
-                  key={index} 
-                  className={`contact-item ${item.onClick ? 'contact-item-clickable' : ''}`}
-                  onClick={item.onClick}
-                  role={item.onClick ? 'link' : undefined}
-                  tabIndex={item.onClick ? 0 : undefined}
-                  onKeyDown={e => { if (item.onClick && e.key === 'Enter') item.onClick(); }}
-                  style={item.onClick ? { cursor: 'pointer' } : { cursor: 'default' }}
-                >
-                  <div className="contact-item-icon">
-                    <BrandIcon className={item.icon} />
+                item.href ? (
+                  <a
+                    key={index}
+                    href={item.href}
+                    target={item.external ? '_blank' : undefined}
+                    rel={item.external ? 'noopener noreferrer' : undefined}
+                    className="contact-item contact-item-clickable"
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <div className="contact-item-icon">
+                      <BrandIcon className={item.icon} />
+                    </div>
+                    <div className="contact-item-content">
+                      <h4>{item.title}</h4>
+                      <p>{item.content}</p>
+                    </div>
+                  </a>
+                ) : (
+                  <div
+                    key={index}
+                    className="contact-item"
+                    style={{ cursor: 'default' }}
+                  >
+                    <div className="contact-item-icon">
+                      <BrandIcon className={item.icon} />
+                    </div>
+                    <div className="contact-item-content">
+                      <h4>{item.title}</h4>
+                      <p>{item.content}</p>
+                    </div>
                   </div>
-                  <div className="contact-item-content">
-                    <h4>{item.title}</h4>
-                    <p>{item.content}</p>
-                  </div>
-                </div>
+                )
               ))}
             </div>
           </div>
