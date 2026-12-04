@@ -37,7 +37,7 @@ export default function Properties({ areas, properties, area = 'all', type = 'al
     const query = new URLSearchParams();
     if (nextArea !== 'all') query.set('area', nextArea);
     if (nextType !== 'all') query.set('propertyType', nextType);
-    startTransition(() => router.push(`/properties${query.size ? `?${query}` : ''}`, { scroll: false }));
+    startTransition(() => router.push(query.size ? `/properties/filtered?${query}` : '/properties', { scroll: false }));
   }
 
   const areaObj = area !== 'all' ? areas[area] : null;

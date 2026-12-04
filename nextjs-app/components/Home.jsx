@@ -153,7 +153,7 @@ const Home = () => {
   };
 
   const handleViewListings = (areaKey) => {
-    router.push(`/properties?area=${areaKey}`);
+    router.push(`/properties/filtered?area=${areaKey}`);
   };
 
   const scrollToAreas = () => {

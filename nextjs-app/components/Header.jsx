@@ -69,7 +69,7 @@ const Header = () => {
   };
 
   const handleAreaClick = (areaKey) => {
-    router.push(`/properties?area=${areaKey}`);
+    router.push(`/properties/filtered?area=${areaKey}`);
     setIsMenuOpen(false);
   };
 

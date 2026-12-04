@@ -11,14 +11,13 @@ const nextConfig = {
     unoptimized: true,
   },
   serverExternalPackages: ['mongoose'],
-  async rewrites() {
-    return {
-      beforeFiles: ['area', 'propertyType'].map(key => ({
+  async redirects() {
+    return ['area', 'propertyType'].map(key => ({
         source: '/properties',
         has: [{ type: 'query', key }],
         destination: '/properties/filtered',
-      })),
-    };
+        permanent: false,
+      }));
   },
   async headers() {
     return [
