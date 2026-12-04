@@ -4,7 +4,7 @@ import BrandIcon from '../BrandIcon';
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { contentImageUrl } from '@/lib/image-url.mjs';
+import { contentImageUrl, contentImageSrcSet } from '@/lib/image-url.mjs';
 import dynamic from 'next/dynamic';
 import { LazyMotion, domAnimation, m, useReducedMotion, useScroll } from 'motion/react';
 import { GuidanceKeys, LayeredMap, PropertyWorld } from './SpatialElements';
@@ -85,7 +85,8 @@ function Hero() {
 function ContentImage({ src, alt, className, eager = false, fallback }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) return fallback;
-  return <img draggable={false} className={className} src={contentImageUrl(src, 1200)} alt={alt} width="1200" height="900"
+  return <img draggable={false} className={className} src={contentImageUrl(src, 1200)}
+    srcSet={contentImageSrcSet(src, [400, 768, 1000, 1200])} sizes="(max-width: 767px) 90vw, (max-width: 1440px) 50vw, 720px" alt={alt} width="1200" height="900"
     loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} />;
 }
 

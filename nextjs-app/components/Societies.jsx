@@ -4,13 +4,13 @@ import BrandIcon from './BrandIcon';
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { contentImageUrl } from '@/lib/image-url.mjs';
+import { contentImageUrl, contentImageSrcSet } from '@/lib/image-url.mjs';
 import { areaPath, buildWhatsAppUrl, societyPath } from '@/lib/seo';
 
-function Photo({ src, alt, width = 1000, ...props }) {
+function Photo({ src, alt, width = 1000, sizes, ...props }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
-  return src && !failed ? <img src={contentImageUrl(src, width)} decoding="async" alt={alt} onError={() => setFailed(true)} {...props} /> : <span className="image-empty"><BrandIcon className="fas fa-draw-polygon" aria-hidden="true"  />Image not available</span>;
+  return src && !failed ? <img src={contentImageUrl(src, width)} srcSet={sizes ? contentImageSrcSet(src, [400, 768, width]) : undefined} sizes={sizes} decoding="async" alt={alt} onError={() => setFailed(true)} {...props} /> : <span className="image-empty"><BrandIcon className="fas fa-draw-polygon" aria-hidden="true"  />Image not available</span>;
 }
 
 function SocietyDialog({ society, areaName, subAreaName, detailPath, onClose }) {
@@ -90,7 +90,7 @@ export default function Societies({ areaKey, areaName, subArea }) {
               </a>
             </div>
             <div className="neighbourhood-map-image">
-              <Photo width={1800} src={mapImage} alt={`${currentMap?.name || title} location reference in ${areaName}`} />
+              <Photo width={1800} sizes="(max-width: 767px) 90vw, (max-width: 1440px) 55vw, 800px" fetchPriority="high" src={mapImage} alt={`${currentMap?.name || title} location reference in ${areaName}`} />
             </div>
           </section>
         )}
@@ -103,7 +103,7 @@ export default function Societies({ areaKey, areaName, subArea }) {
             {societies.map((society) => (
               <article id={`society-${society.id}`} className="neighbourhood-card" key={society.id}>
                 <button type="button" className="neighbourhood-card-photo" onClick={() => setSelected(society)} aria-label={`Quick preview of ${society.name}`}>
-                  <Photo src={society.primaryDisplayImage} alt={`${society.name} — ${title}, ${areaName}`} loading="lazy" />
+                  <Photo sizes="(max-width: 767px) 90vw, (max-width: 1440px) 44vw, 630px" src={society.primaryDisplayImage} alt={`${society.name} — ${title}, ${areaName}`} loading="lazy" />
                 </button>
                 <h3>
                   <Link href={societyPath(areaKey, subArea, society)}>
