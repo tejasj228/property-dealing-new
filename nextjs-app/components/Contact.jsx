@@ -191,7 +191,8 @@ const Contact = () => {
         
         <div className="contact-grid">
           <div className="contact-info">
-            <h3>Come say hello.</h3>
+            <h2 id="about-the-team">About Pawan Buildhome</h2>
+            <p>Our team publishes the property listings and buyer guides on this site. From our Noida and Gaur Yamuna City offices, we help buyers compare plots, check current availability and arrange site visits.</p>
             <div className="contact-items-wrapper">
               {contactItems.map((item, index) => (
                 item.href ? (

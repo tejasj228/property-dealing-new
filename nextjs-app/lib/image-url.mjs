@@ -5,7 +5,14 @@ export function contentImageUrl(source, width = 1000) {
     const url = new URL(source);
     if (url.hostname !== 'res.cloudinary.com' || !url.pathname.includes('/image/upload/') || /\.(pdf|svg)$/i.test(url.pathname)) return source;
     const size = Math.max(100, Math.min(2400, Math.round(width)));
-    url.pathname = url.pathname.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${size},c_limit/`);
+    const format = /\.(?:jpe?g|png|webp|avif|heic|heif)$/i.test(url.pathname) ? 'f_webp' : 'f_auto';
+    if (format === 'f_webp') url.pathname = url.pathname.replace(/\.[^.]+$/, '.webp');
+    url.pathname = url.pathname.replace('/image/upload/', `/image/upload/${format},q_auto,w_${size},c_limit/`);
     return url.toString();
   } catch { return source; }
+}
+
+export function contentImageSrcSet(source, widths) {
+  if (!source || contentImageUrl(source, widths[0]) === source) return undefined;
+  return widths.map(width => `${contentImageUrl(source, width)} ${width}w`).join(', ');
 }

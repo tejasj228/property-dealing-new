@@ -4,6 +4,7 @@ import BrandIcon from '../BrandIcon';
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { contentImageUrl } from '@/lib/image-url.mjs';
 import dynamic from 'next/dynamic';
 import { LazyMotion, domAnimation, m, useReducedMotion, useScroll } from 'motion/react';
 import { GuidanceKeys, LayeredMap, PropertyWorld } from './SpatialElements';
@@ -81,17 +82,10 @@ function Hero() {
   );
 }
 
-function imageUrl(url, width = 1200) {
-  if (!url) return null;
-  return url.includes('res.cloudinary.com') && url.includes('/image/upload/')
-    ? url.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${width},c_limit/`)
-    : url;
-}
-
 function ContentImage({ src, alt, className, eager = false, fallback }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) return fallback;
-  return <img draggable={false} className={className} src={imageUrl(src)} alt={alt} width="1200" height="900"
+  return <img draggable={false} className={className} src={contentImageUrl(src, 1200)} alt={alt} width="1200" height="900"
     loading={eager ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} />;
 }
 

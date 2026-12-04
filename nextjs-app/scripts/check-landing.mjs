@@ -372,7 +372,7 @@ test('image delivery resizes Cloudinary previews without changing document or lo
   assert.equal(contentImageUrl('/assets/local.png'),'/assets/local.png');
   assert.equal(contentImageUrl('https://example.com/photo.png'),'https://example.com/photo.png');
   assert.equal(contentImageUrl('https://res.cloudinary.com/demo/image/upload/map.pdf'),'https://res.cloudinary.com/demo/image/upload/map.pdf');
-  assert.match(contentImageUrl('https://res.cloudinary.com/demo/image/upload/v1/photo.jpg',900),/\/f_auto,q_auto,w_900,c_limit\/v1\/photo.jpg$/);
+  assert.match(contentImageUrl('https://res.cloudinary.com/demo/image/upload/v1/photo.jpg',900),/\/f_webp,q_auto,w_900,c_limit\/v1\/photo\.webp$/);
 });
 
 test('grabbed architectural geometry remains inside desktop and mobile camera frames', () => {

@@ -84,6 +84,7 @@ function ProjectVisitGuide({ guide }) {
   return (
     <section className="society-detail-section project-visit-guide">
       <h2>Before you visit or make an offer</h2>
+      <p className="property-description">Buyer guide by <Link href="/contact#about-the-team">Pawan Buildhome</Link>.</p>
       <ol>
         {guide.visitChecklist.map((item) => (
           <li key={item.label}><strong>{item.label}</strong><p className="property-description">{item.text}</p></li>

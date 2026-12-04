@@ -3,7 +3,7 @@ import BrandIcon from './BrandIcon';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { contentImageUrl } from '@/lib/image-url.mjs';
+import { contentImageUrl, contentImageSrcSet } from '@/lib/image-url.mjs';
 import { buildWhatsAppUrl } from '@/lib/seo';
 import './PropertyDetail.css';
 
@@ -114,6 +114,8 @@ const PropertyDetail = ({ property, areaName, areaUrl, project }) => {
               <div className="main-image-container">
                 {failedImages[currentImageUrl] ? <div className="image-empty" data-nosnippet="">Image unavailable</div> : <img
                   src={contentImageUrl(currentImageUrl, 1600)}
+                  srcSet={contentImageSrcSet(currentImageUrl, [400, 768, 1024, 1280, 1600])}
+                  sizes="(min-width: 1440px) 1296px, 90vw"
                   decoding="async"
                   fetchPriority="high"
                   alt={`${property.title}${property.location ? ` in ${property.location}` : ''} — Photo ${currentImageIndex + 1}`}

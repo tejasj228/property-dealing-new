@@ -6,7 +6,7 @@ import BrandIcon from './BrandIcon';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { contentImageUrl } from '@/lib/image-url.mjs';
+import { contentImageUrl, contentImageSrcSet } from '@/lib/image-url.mjs';
 import { areaPath, propertyPath, subAreaPath } from '@/lib/seo';
 
 function PropertyPhoto({ property, href, eager = false }) {
@@ -15,7 +15,7 @@ function PropertyPhoto({ property, href, eager = false }) {
   const altText = [property.title, property.location, property.area].filter(Boolean).join(' — ');
   return <div className="catalogue-image">
     <Link href={href} aria-label={`View ${property.title}`}>
-      {src && !failed[src] ? <img src={contentImageUrl(src, 900)} decoding="async" alt={altText} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} onError={() => setFailed(old => ({ ...old, [src]: true }))} /> : <span className="image-empty"><BrandIcon className="fas fa-draw-polygon" aria-hidden="true"  />Image not available</span>}
+      {src && !failed[src] ? <img src={contentImageUrl(src, 900)} srcSet={contentImageSrcSet(src, [400, 640, 900])} sizes="(max-width: 767px) 90vw, (max-width: 1024px) 45vw, 430px" decoding="async" alt={altText} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} onError={() => setFailed(old => ({ ...old, [src]: true }))} /> : <span className="image-empty"><BrandIcon className="fas fa-draw-polygon" aria-hidden="true"  />Image not available</span>}
     </Link>
     {images.length > 1 && <div className="image-controls">
       <button type="button" aria-label={`Previous photo of ${property.title}`} onClick={() => setIndex((index + images.length - 1) % images.length)}><BrandIcon className="fas fa-chevron-left" aria-hidden="true"  /></button>
