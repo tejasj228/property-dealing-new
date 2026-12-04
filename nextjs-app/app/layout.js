@@ -7,7 +7,7 @@ import { Analytics } from '@vercel/analytics/react';
 import { SITE_INFO, buildOrganizationSchema, getSiteUrl, serializeJsonLd } from '@/lib/seo';
 
 const manrope = localFont({
-  src: '../public/fonts/manrope/Manrope-Variable.ttf',
+  src: '../public/fonts/manrope/Manrope-Variable.woff2',
   display: 'swap',
   variable: '--font-manrope',
 });

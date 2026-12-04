@@ -11,6 +11,15 @@ const nextConfig = {
     unoptimized: true,
   },
   serverExternalPackages: ['mongoose'],
+  async rewrites() {
+    return {
+      beforeFiles: ['area', 'propertyType'].map(key => ({
+        source: '/properties',
+        has: [{ type: 'query', key }],
+        destination: '/properties/filtered',
+      })),
+    };
+  },
   async headers() {
     return [
       {

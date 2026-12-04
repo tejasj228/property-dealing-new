@@ -15,7 +15,7 @@ function PropertyPhoto({ property, href, eager = false }) {
   const altText = [property.title, property.location, property.area].filter(Boolean).join(' — ');
   return <div className="catalogue-image">
     <Link href={href} aria-label={`View ${property.title}`}>
-      {src && !failed[src] ? <img src={contentImageUrl(src, 900)} srcSet={contentImageSrcSet(src, [400, 640, 900])} sizes="(max-width: 767px) 90vw, (max-width: 1024px) 45vw, 430px" decoding="async" alt={altText} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} onError={() => setFailed(old => ({ ...old, [src]: true }))} /> : <span className="image-empty"><BrandIcon className="fas fa-draw-polygon" aria-hidden="true"  />Image not available</span>}
+      {src && !failed[src] ? <img src={contentImageUrl(src, 900, 'auto:eco')} srcSet={contentImageSrcSet(src, [360, 480, 640, 720, 900], 'auto:eco')} sizes="(max-width: 767px) 90vw, (max-width: 1024px) 45vw, 430px" decoding="async" alt={altText} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} onError={() => setFailed(old => ({ ...old, [src]: true }))} /> : <span className="image-empty"><BrandIcon className="fas fa-draw-polygon" aria-hidden="true"  />Image not available</span>}
     </Link>
     {images.length > 1 && <div className="image-controls">
       <button type="button" aria-label={`Previous photo of ${property.title}`} onClick={() => setIndex((index + images.length - 1) % images.length)}><BrandIcon className="fas fa-chevron-left" aria-hidden="true"  /></button>
@@ -75,7 +75,7 @@ export default function Properties({ areas, properties, area = 'all', type = 'al
     {!properties.length ? <div className="catalogue-state"><h2>No properties here just yet.</h2><p>Try another location or explore the full collection.</p><Link href="/properties" className="btn btn-primary">Show all properties</Link></div> : <div className="catalogue-grid">{properties.map((property, index) => {
       const href = propertyPath(property);
       return <article className="catalogue-card" key={property._id || property.id}>
-        <PropertyPhoto property={property} href={href} eager={index < 2} />
+        <PropertyPhoto property={property} href={href} eager={index === 0} />
         <div className="catalogue-meta"><PropertyTypeBadge type={property.propertyType} plot={property.isPlot === true}/><span>{property.area}</span></div>
         <h2><Link href={href}>{property.title}<BrandIcon className="fas fa-arrow-up-right-from-square" aria-hidden="true"  /></Link></h2>
         <p className="catalogue-price">{property.price}</p>

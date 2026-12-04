@@ -15,6 +15,10 @@ import { createSceneLighting, observeSceneTheme } from './scene-lighting.mjs';
 
 export default function ArchitectureScene({ progress, reduceMotion, paused, kind = 'house', selectedDistrict = null, onDistrictSelect, zoom = 1 }) {
   const hostRef = useRef(null);
+  // Reserve the full orbit envelope only when the user zooms in.
+  const overscan = CITY_OVERSCAN * zoom / 1.45;
+  const overscanRef = useRef(overscan);
+  overscanRef.current = overscan;
   const cityRef = useRef(null), selectionRef = useRef(selectedDistrict), onSelectRef = useRef(onDistrictSelect), zoomRef = useRef(zoom);
   onSelectRef.current = onDistrictSelect;
   useEffect(() => { selectionRef.current = selectedDistrict; cityRef.current?.select(selectedDistrict); invalidateRef.current?.(); }, [selectedDistrict]);
@@ -37,7 +41,7 @@ export default function ArchitectureScene({ progress, reduceMotion, paused, kind
     try {
       // HDR post-processing (bloom, ambient occlusion) on capable desktops only. Shadow
       // maps are redrawn when the model turns or on alternate ambient frames.
-      view = createSceneRenderer({ post: !compact && !lowPower, shadows, occlusion: kind !== 'keys' });
+      view = createSceneRenderer({ post: !compact && !lowPower, shadows, occlusion: kind !== 'keys' && kind !== 'city', nightPostOnly: kind === 'city' });
     } catch {
       // The permanent CSS sculpture below remains available if WebGL is disabled.
       return;
@@ -123,10 +127,10 @@ export default function ArchitectureScene({ progress, reduceMotion, paused, kind
     const resize = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
       if (!width || !height) return;
-      if (kind === 'city') frameCityCamera(camera, width, height, CITY_OVERSCAN);
+      if (kind === 'city') frameCityCamera(camera, width, height, overscanRef.current);
       else if (kind === 'house') frameSceneCamera(camera, width, height);
       else frameSpatialCamera(camera, width, height, kind);
-      const ratio = scenePixelRatio(width, height, { devicePixelRatio: window.devicePixelRatio, compact, lowPower, maxTextureSize: renderer.capabilities.maxTextureSize });
+      const ratio = scenePixelRatio(width, height, { devicePixelRatio: window.devicePixelRatio, hero: kind === 'city', compact, lowPower, maxTextureSize: renderer.capabilities.maxTextureSize });
       view.setSize(width * ratio, height * ratio);
       invalidate();
     });
@@ -212,6 +216,6 @@ export default function ArchitectureScene({ progress, reduceMotion, paused, kind
     };
   }, [progress, reduceMotion, kind]);
 
-  return <div ref={hostRef} className={`${styles.webgl} ${kind === 'city' ? styles.cityCanvas : ''}`} style={kind === 'city' ? { '--city-overscan': CITY_OVERSCAN } : undefined} data-draggable="true" tabIndex={0} role="group"
+  return <div ref={hostRef} className={`${styles.webgl} ${kind === 'city' ? styles.cityCanvas : ''}`} style={kind === 'city' ? { '--city-overscan': overscan } : undefined} data-draggable="true" tabIndex={0} role="group"
     aria-label={kind === 'city' ? 'Interactive illustrative city. Drag or use arrow keys to turn. Click a neighbourhood to explore it, or press 1 for societies, 2 for commercial, and 3 for plots. Double-click or Home resets the view.' : kind === 'keys' ? 'Movable house keys. Drag to move and jiggle, or use arrow keys. Double-click or press Home to reset.' : 'Interactive architectural illustration. Drag to turn, or use arrow keys. Double-click or press Home to reset.'} />;
 }

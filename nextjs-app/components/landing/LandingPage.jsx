@@ -34,11 +34,24 @@ function Reveal({ children, className = '', delay = 0 }) {
 }
 
 
-function ArchitecturalFallback() {
-  return <div className={styles.fallback} aria-hidden="true"><div className={styles.cityFallbackGrid}>{Array.from({length:12},(_,i)=><span key={i} data-zone={i%3}><i/><i/></span>)}</div></div>;
+function CityPoster({ theme }) {
+  const selected = theme === 'dark' ? 'dark' : 'light';
+  const sources = name => `/assets/city-${name}-640.webp 640w, /assets/city-${name}-1280.webp 1280w`;
+  return <picture className={styles.fallback} aria-hidden="true">
+    {theme === 'system' && <source media="(prefers-color-scheme: dark)" srcSet={sources('dark')} sizes="(max-width: 767px) 100vw, 65vw" />}
+    <img className={styles.cityPoster} src={`/assets/city-${selected}-640.webp`} srcSet={sources(selected)}
+      sizes="(max-width: 767px) 100vw, 65vw" width="1280" height="990" alt="" fetchPriority="high" />
+  </picture>;
 }
 
-function Hero() {
+function Hero({ theme }) {
+  const [mountScene, setMountScene] = useState(false);
+  useEffect(() => {
+    // Give the server-rendered city one paint before requesting the interactive renderer.
+    let second;
+    const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => setMountScene(true)); });
+    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
+  }, []);
   const track = useRef(null);
   const systemReduced = useReducedMotion();
   const [paused, setPaused] = useState(false);
@@ -62,8 +75,8 @@ function Hero() {
           </m.div>
           <figure className={`${styles.sceneFigure} ${styles.cityFigure}`}>
             <div className={`${styles.sceneStage} ${styles.cityStage}`} role="group" aria-label="An illustrative airport-side city with homes, plots, a shopping mall, a large park and a street market.">
-              <ArchitecturalFallback />
-              <ArchitectureScene kind="city" progress={scrollYProgress} reduceMotion={Boolean(reduce)} paused={paused} selectedDistrict={district} onDistrictSelect={setDistrict} zoom={zoom} />
+              <CityPoster theme={theme} />
+              {mountScene && <ArchitectureScene kind="city" progress={scrollYProgress} reduceMotion={Boolean(reduce)} paused={paused} selectedDistrict={district} onDistrictSelect={setDistrict} zoom={zoom} />}
               {selection && <div className={styles.cityPopover}><button type="button" onClick={()=>setDistrict(null)} aria-label="Close district details">×</button><strong>{selection.label}</strong><Link href={selection.href}>{selection.action}<Icon name="arrow-up-right-from-square" /></Link></div>}
             </div>
             {/* Outside the overscanned stage so it stays on screen at every width. */}
@@ -242,7 +255,7 @@ export default function LandingPage({ content, projectGuides = [] }) {
     <div id="top" className={styles.landing} data-theme={theme}>
       <Navigation theme={theme} onThemeChange={changeTheme} />
       <main id="landing-content">
-        <Hero />
+        <Hero theme={theme} />
         <AreaExplorer areas={content.areas} available={content.available.areas} projectGuides={projectGuides} />
         <PropertyWorld />
         <Properties properties={content.properties} available={content.available.properties} />

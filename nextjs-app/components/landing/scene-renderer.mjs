@@ -38,8 +38,8 @@ function releaseRenderer() {
 // screen-space ambient occlusion and night bloom (lit windows, lamps, headlights and
 // runway lights glow), then tone map once. Compact and low-power devices draw straight
 // to the buffer with the same materials.
-export function createSceneRenderer({ post = true, shadows = true, occlusion = true, exposure = 1.38 } = {}) {
-  const context = acquireRenderer(!post), renderer = context.renderer;
+export function createSceneRenderer({ post = true, shadows = true, occlusion = true, nightPostOnly = false, exposure = 1.38 } = {}) {
+  const context = acquireRenderer(!post || nightPostOnly), renderer = context.renderer;
   renderer.toneMappingExposure = exposure;
   const canvas = document.createElement('canvas'), surface = canvas.getContext('2d');
   let composer = null, bloom = null, ambient = null, scene = null, camera = null, width = 1, height = 1, released = false, night = false, frames = 0;
@@ -74,7 +74,7 @@ export function createSceneRenderer({ post = true, shadows = true, occlusion = t
     domElement: canvas,
     get post() { return Boolean(composer); },
     // True after the first frame until bloom and occlusion are attached on the next one.
-    get upgradePending() { return post && !composer && frames > 0 && renderer.capabilities.isWebGL2; },
+    get upgradePending() { return post && (!nightPostOnly || night) && !composer && frames > 0 && renderer.capabilities.isWebGL2; },
     attach,
     setNight(value) { night = value; applyNight(); },
     // Puts the shared renderer in this scene's state, so shaders compiled ahead of the
@@ -97,10 +97,10 @@ export function createSceneRenderer({ post = true, shadows = true, occlusion = t
       // GL viewports start at the bottom-left; this region is the buffer's top-left corner.
       const y = context.height - height;
       renderer.setViewport(0, y, width, height); renderer.setScissor(0, y, width, height); renderer.setScissorTest(true);
-      if (post && !composer && frames > 0 && renderer.capabilities.isWebGL2) buildComposer();
+      if (this.upgradePending) buildComposer();
       frames++;
       renderer.setRenderTarget(null); renderer.clear();
-      if (composer) composer.render(); else renderer.render(scene, camera);
+      if (composer && (!nightPostOnly || night)) composer.render(); else renderer.render(scene, camera);
       renderer.setScissorTest(false);
       surface.clearRect(0, 0, width, height);
       surface.drawImage(renderer.domElement, 0, 0, width, height, 0, 0, width, height);

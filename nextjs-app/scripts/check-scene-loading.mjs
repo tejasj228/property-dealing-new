@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { scenePixelRatio } from '../components/landing/render-policy.mjs';
 import { Group } from 'three';
 import { createAssetPool } from '../components/landing/asset-pool.mjs';
 import { createSceneLife } from '../components/landing/scene-life.mjs';
@@ -38,4 +39,11 @@ test('stronger gusts stay bounded and reduced motion freezes vegetation',()=>{
  for(let time=0;time<20;time+=.1){kit.animate(time);maximum=Math.max(maximum,Math.abs(crown.rotation.z));assert.ok(Math.abs(crown.rotation.z)<.1);}
  assert.ok(maximum>.07);kit.animate(8,true);assert.equal(crown.rotation.z,0);
  root.traverse(o=>{if(o.isInstancedMesh)o.dispose();});kit.resources.geometries.forEach(g=>g.dispose());kit.resources.materials.forEach(m=>m.dispose());
+});
+
+test('the city can render at phone display density within its own GPU budget', () => {
+  const options = { devicePixelRatio: 3, hero: true, compact: true };
+  assert.equal(scenePixelRatio(450, 620, options), 2);
+  const ratio = scenePixelRatio(1500, 1200, { ...options, lowPower: true });
+  assert.ok(1500 * 1200 * ratio ** 2 <= 850001);
 });

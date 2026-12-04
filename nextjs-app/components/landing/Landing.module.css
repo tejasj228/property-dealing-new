@@ -395,6 +395,7 @@
 /* Render beyond the layout box; CSS overflow alone cannot extend a WebGL viewport.
    Camera overscan preserves the normal scale while leaving room for zoom/orbit. */
 .cityStage { overflow:visible; }
+.cityPoster { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
 .cityCanvas { inset:calc((1 - var(--city-overscan)) * 50%); }
 
 /* Crawlable area directory & FAQ section */
